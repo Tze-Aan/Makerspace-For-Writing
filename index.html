@@ -1,0 +1,1096 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Makerspace for Writing</title>
+<meta name="claude:search" content="A team peer review app for student essays, with a supervisor view and data export. Reviewers highlight a phrase and pick a language shortcut, such as subject-verb agreement, which opens a critical thinking question instead of a correction. Writers edit their essay directly with autosave and a version history timeline, reflect on each question, and a dashboard shows open and addressed tags and repeated error patterns. It resembles Turnitin QuickMarks crossed with Google Docs comments.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* ---------- Theme: light only ---------- */
+:root{color-scheme:light;--bg:#fff;--ink:#101418;--muted:#5a6570;--line:#e3e7eb;--panel:#f5f7f9;
+  --yellow:#ffd84a;--slate:#3b4754;--ok:#00a05a;--blue:#0a5cff;--red:#d92d20}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Manrope,system-ui,sans-serif;overflow-x:clip}
+button,select,textarea,input{font:inherit;color:inherit}
+html,body{color-scheme:light;background:#fff}
+textarea,input:not([type=range]):not([type=checkbox]){background:#fff;color:var(--ink);border:1px solid var(--line);border-radius:8px}
+textarea::placeholder,input::placeholder{color:#8a949e}
+textarea:focus,input.name:focus{outline:2px solid var(--blue);outline-offset:0;border-color:var(--blue)}
+button{cursor:pointer;-webkit-tap-highlight-color:transparent}
+*{-webkit-tap-highlight-color:transparent}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.scroll{overflow-x:auto}
+
+/* ---------- Header ---------- */
+header{border-bottom:1px solid var(--line);padding:0 20px;display:flex;flex-wrap:wrap;gap:0 24px;align-items:center;position:sticky;top:0;background:#fff;z-index:6}
+.brand{display:flex;gap:10px;align-items:center;padding:10px 0}
+.brand svg{flex:none}
+.brand b{font-size:19px;font-weight:800;line-height:1.1}
+.brand span{display:block;font-size:13px;color:var(--muted);font-weight:600}
+nav{display:flex;gap:4px;align-self:stretch}
+nav button{background:none;border:0;border-bottom:3px solid transparent;color:var(--muted);padding:14px 12px 11px;font-weight:700;font-size:15px}
+nav button[aria-pressed=true]{color:var(--ink);border-bottom-color:var(--yellow)}
+header .grow{flex:1}
+#acct{display:flex;gap:8px;align-items:center;background:none;border:1px solid var(--line);border-radius:999px;padding:4px 12px 4px 4px;min-height:44px;font-weight:700;margin:6px 0}
+#acctMenu{position:fixed;right:16px;top:60px;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 32px rgb(16 20 24/.14);padding:8px;width:240px;z-index:8}
+#acctMenu h4{margin:4px 8px 6px;font-size:13px;color:var(--muted)}
+#acctMenu button{display:flex;gap:10px;align-items:center;width:100%;background:none;border:0;border-radius:8px;padding:8px;min-height:44px;text-align:left;font-weight:600}
+#acctMenu button:hover{background:var(--panel)}
+#acctMenu hr{border:0;border-top:1px solid var(--line);margin:6px 0}
+.av{display:inline-grid;place-items:center;width:32px;height:32px;border-radius:50%;background:var(--a);color:#fff;font-size:12px;font-weight:800;flex:none;letter-spacing:.02em}
+.av.sm{width:24px;height:24px;font-size:10px}
+
+@media(max-width:700px){.saved{flex-basis:100%}header{padding:0 12px;gap:0 8px}.brand span{display:none}.brand b{font-size:16px}#acct>span:not(.av){display:none}#acct{padding:4px;border:0;margin:4px 0}nav{order:3;width:100%}nav button{flex:1;padding:10px 4px 9px;font-size:14px}#acctMenu{top:54px}}
+main{max-width:1320px;margin:0 auto;padding:20px 16px 60px}
+.grid{display:grid;grid-template-columns:230px minmax(0,1fr) 340px;gap:24px;align-items:start}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:24px;align-items:start}
+.side{position:sticky;top:84px;max-height:calc(100vh - 100px);overflow:auto;padding-right:4px}
+@media(max-width:1000px){.grid,.grid2{grid-template-columns:minmax(0,1fr)}.side{position:static;max-height:none;overflow:visible}}
+h2.lbl{font-size:14px;font-weight:800;margin:0 0 10px}
+
+/* ---------- Essay list ---------- */
+#essays{display:flex;flex-direction:column;gap:6px}
+@media(max-width:1000px){#essays{flex-direction:row;overflow-x:auto;padding-bottom:4px}#essays button{flex:none;width:220px}}
+#essays button{display:flex;gap:10px;text-align:left;background:var(--panel);border:2px solid transparent;border-radius:12px;padding:10px 12px;min-height:44px}
+#essays button[aria-current=true]{border-color:var(--ink);background:#fff}
+#essays b{display:block;font-size:15px}
+#essays small{display:block;font-size:13px;color:var(--muted);line-height:1.4}
+
+/* ---------- Essay ---------- */
+.paper{border:1px solid var(--line);border-radius:16px;padding:28px 32px}
+@media(max-width:600px){.paper{padding:18px}}
+.paper h3{font-size:clamp(26px,4vw,36px);line-height:1.1;margin:0 0 10px;font-weight:800}
+.byline{display:flex;gap:8px;align-items:center;color:var(--muted);font-size:14px;margin-bottom:20px;flex-wrap:wrap}
+.essaytext{font:17px/1.8 Manrope,system-ui,sans-serif;white-space:pre-wrap;overflow-wrap:break-word;margin:0;padding:0;border:0;letter-spacing:normal}
+mark.hl{background:color-mix(in srgb,var(--c) 20%,transparent);color:inherit;border-bottom:3px solid var(--c);cursor:pointer;border-radius:2px}
+mark.multi{border-bottom-style:double;border-bottom-width:5px}
+mark.hl.on{background:color-mix(in srgb,var(--c) 45%,transparent)}
+/* direct editing: a transparent textarea on top of a highlighted copy of the text */
+.editor{display:grid;border-radius:8px}
+.editor>*{grid-area:1/1}
+.backdrop,.backdrop mark{color:transparent!important}
+.editor textarea{background:transparent!important;border:0!important;resize:none;overflow:hidden;outline:none!important;color:var(--ink);caret-color:var(--ink);width:100%;min-height:300px}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:16px}
+.saved{font-size:13px;color:var(--muted);margin-right:auto}
+ins{background:#d3f5e0;text-decoration:none;border-radius:2px}
+del{background:#fde2e0;color:#8a1c12;border-radius:2px}
+.banner{background:var(--yellow);border-radius:12px;padding:10px 14px;margin-bottom:16px;font-weight:600;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.banner span{margin-right:auto}
+
+/* ---------- Buttons ---------- */
+.btn{border:0;border-radius:10px;padding:9px 16px;min-height:44px;font-weight:700;background:var(--blue);color:#fff}
+.btn.alt{background:#fff;color:var(--ink);border:1px solid var(--line)}
+.btn.small{min-height:36px;padding:6px 12px;font-size:14px}
+.btn.blue{background:var(--blue)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.icon{display:inline-grid;place-items:center;width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:#fff;font-weight:800;font-size:16px;line-height:1}
+.icon.ok{color:var(--ok)}.icon.ok:hover:not(:disabled){background:var(--ok);color:#fff;border-color:var(--ok)}
+.icon.x{color:var(--red)}.icon.x:hover{background:var(--red);color:#fff;border-color:var(--red)}
+.icon:disabled{opacity:.35;cursor:not-allowed}
+
+/* ---------- Shortcuts ---------- */
+#shortcuts{display:flex;flex-direction:column;gap:6px;margin-bottom:24px}
+.scrow{display:flex;align-items:stretch;background:#fff;border:1px solid var(--line);border-left:6px solid var(--c);border-radius:10px}
+.scrow:hover{background:var(--panel)}
+.scbtn{flex:1;display:flex;gap:10px;align-items:center;text-align:left;background:none;border:0;padding:7px 10px;min-height:48px}
+.scbtn b{display:block;font-size:14px;line-height:1.25}
+.scbtn small{display:block;font-size:12px;color:var(--muted);line-height:1.3}
+.scbtn kbd{font:700 12px Manrope,sans-serif;background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:1px 6px;color:var(--muted)}
+.info{background:none;border:0;border-left:1px solid var(--line);width:40px;color:var(--muted);font:700 15px Georgia,serif}
+@media(hover:hover) and (min-width:1001px){.info{display:none}}
+@media(max-width:1000px){
+  #shortcuts{position:fixed;left:0;right:0;bottom:0;flex-direction:row;overflow-x:auto;background:#fff;border-top:1px solid var(--line);padding:8px;margin:0;z-index:5}
+  .scrow{flex:none;width:240px}
+  .scbtn kbd{display:none}
+  #view-review{padding-bottom:80px}
+}
+#tip{position:absolute;z-index:9;width:310px;background:#fff;color:var(--ink);border:1px solid var(--line);border-left:6px solid var(--c);border-radius:12px;padding:14px 16px;font-size:14px;pointer-events:none;box-shadow:0 12px 32px rgb(16 20 24/.16)}
+#tip.sheet{position:fixed;left:8px;right:8px;bottom:84px;top:auto!important;width:auto;pointer-events:auto}
+#tip b{display:block;font-size:15px}
+#tip .term{font-size:12px;color:var(--muted);margin-bottom:8px}
+#tip p{margin:0 0 8px}
+#tip em{color:var(--muted);font-style:normal;font-weight:800;display:block;font-size:12px}
+#tip .x{position:absolute;right:8px;top:8px}
+
+/* ---------- Floating selection bar + explain card ---------- */
+#selbar{position:absolute;z-index:7;background:#fff;color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:6px 6px 6px 12px;display:flex;gap:10px;align-items:center;font-size:14px;font-weight:600;box-shadow:0 8px 24px rgb(16 20 24/.25)}
+#selbar .btn{min-height:34px;padding:4px 12px;font-size:14px}
+#explainCard{position:absolute;z-index:7;width:min(420px,calc(100vw - 24px));background:#fff;border:1px solid var(--line);border-top:5px solid var(--blue);border-radius:12px;padding:14px 16px;font-size:15px;box-shadow:0 12px 32px rgb(16 20 24/.16)}
+#explainCard b{display:block;font-size:13px;color:var(--muted)}
+#explainCard p{margin:2px 0 10px}
+#explainCard .top{display:flex;justify-content:space-between;gap:8px;align-items:start;margin-bottom:6px}
+#explainCard .top strong{font-size:16px}
+
+/* ---------- Question cards ---------- */
+.cards{display:flex;flex-direction:column;gap:10px}
+.card{border:1px solid var(--line);border-left:6px solid var(--c);border-radius:12px;padding:12px 14px;font-size:14px;transition:box-shadow .25s;background:#fff;cursor:pointer}
+.card.on{box-shadow:0 0 0 3px var(--yellow)}
+.card.done{border-left-color:var(--ok);cursor:default}
+.card.changed{border-left-style:dashed}
+.card .top{display:flex;justify-content:space-between;gap:8px;font-weight:800}
+.card .el{font-weight:600;color:var(--muted);font-size:13px}
+.card q{display:block;margin:6px 0;font-style:italic;color:var(--slate)}
+.card .prompt{margin:8px 0;font-weight:600}
+.card .who{display:flex;gap:8px;align-items:center;font-size:13px;color:var(--muted)}
+.card .who .acts{margin-left:auto;display:flex;gap:6px}
+.card .refl{margin-top:10px;padding:8px 10px;background:var(--panel);border-radius:8px;display:flex;gap:8px;align-items:flex-start}
+.card textarea{width:100%;min-height:88px;margin-top:10px;border:1px solid var(--line);border-radius:8px;padding:8px;font-size:16px}
+.card .note{font-size:13px;color:var(--muted);margin-top:8px}
+.card .row{display:flex;gap:6px;margin-top:6px}
+.card .refl > span:not(.av){flex:1}
+.card .status{display:inline-block;margin-top:8px;font-size:12px;font-weight:800;color:var(--ok)}
+.empty{color:var(--muted);font-size:14px}
+details.sub{margin-top:12px}
+details.sub summary{font-size:14px;font-weight:700;cursor:pointer;min-height:32px;color:var(--muted)}
+
+/* ---------- Version history ---------- */
+.hist label.chk{display:flex;gap:8px;align-items:center;font-size:14px;margin:8px 0;min-height:32px}
+.hist input[type=range]{width:100%;accent-color:var(--ink);height:32px}
+.hist .now{font-weight:700;font-size:14px;margin-bottom:4px}
+.hist .day{font-size:13px;font-weight:800;color:var(--muted);margin:14px 0 4px}
+.hist .ver{display:flex;gap:8px;align-items:center;width:100%;text-align:left;background:none;border:0;border-radius:8px;padding:8px 10px;min-height:44px;font-size:14px}
+.hist .ver:hover{background:var(--panel)}
+.hist .ver[aria-current=true]{background:#fff6cc}
+.hist .ver i{font-style:normal;color:var(--muted);margin-left:auto;font-size:12px}
+.hist .ver b{font-weight:800}
+.hist input.name{width:100%;border:1px solid var(--line);border-radius:8px;padding:6px 8px;font-size:16px}
+
+/* ---------- Prompt dialog ---------- */
+#overlay{position:fixed;inset:0;background:rgb(16 20 24/.5);display:none;align-items:center;justify-content:center;padding:16px;z-index:10}
+#overlay.open{display:flex}
+#dlg{background:#fff;border-radius:18px;max-width:580px;width:100%;max-height:92vh;overflow:auto;border-top:10px solid var(--c)}
+#dlg .in{padding:22px 24px}
+#dlg h4{margin:0;font-size:14px;color:var(--muted);font-weight:700}
+#dlg .q{font-size:24px;line-height:1.25;font-weight:800;margin:8px 0 14px}
+#dlg blockquote{margin:0 0 14px;padding:8px 12px;background:color-mix(in srgb,var(--c) 16%,transparent);border-radius:8px;font-style:italic}
+#dlg .meta{font-size:14px;color:var(--slate);margin-bottom:12px}
+#dlg details{font-size:14px;margin-top:14px;background:var(--panel);border-radius:8px;padding:8px 12px}
+#dlg summary{font-weight:700;cursor:pointer}
+#dlg textarea{width:100%;min-height:100px;border:1px solid var(--line);border-radius:10px;padding:10px;font-size:16px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+.chips button{background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:6px 12px;min-height:36px;font-size:14px}
+#dlg .row{display:flex;gap:10px;justify-content:flex-end;margin-top:14px;flex-wrap:wrap}
+.guide{font-size:13px;color:var(--muted);margin-top:6px}
+.guide.ok{color:var(--ok)}
+
+/* ---------- Dashboard ---------- */
+.dash h2{font-size:clamp(26px,4vw,38px);line-height:1.1;margin:4px 0 8px;font-weight:800}
+.dash h3{font-size:20px;margin:32px 0 12px}
+.dash .sub{color:var(--slate);margin:0 0 20px}
+.who-line{display:flex;gap:8px;align-items:center;color:var(--muted);font-size:14px;font-weight:600}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.stat{background:var(--panel);border-radius:14px;padding:14px 16px}
+.stat b{display:block;font-size:34px;line-height:1.1}
+.stat.key{background:var(--yellow)}
+.stat span{font-size:13px}
+.bars{display:flex;flex-direction:column;gap:8px;max-width:780px}
+.bar{display:grid;grid-template-columns:minmax(0,230px) minmax(0,1fr) 36px;gap:10px;align-items:center;font-size:14px}
+.bar .track{background:var(--panel);border-radius:6px;height:22px;overflow:hidden}
+.bar .fill{height:100%;background:var(--c,#3b4754);border-radius:6px}
+.bar b{text-align:right}
+@media(max-width:600px){.bar{grid-template-columns:minmax(0,1fr) 32px}.bar .track{grid-column:1/-1;grid-row:2}}
+.pattern{border-left:6px solid var(--c);background:var(--panel);border-radius:12px;padding:12px 16px;margin-bottom:10px;max-width:780px}
+.pattern b{display:block}
+.pattern .q{font-weight:700;margin-top:4px}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:10px;border-bottom:1px solid var(--line);vertical-align:middle}
+th{font-size:13px;color:var(--muted)}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+td .mem{display:flex;gap:8px;align-items:center;font-weight:700}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--muted)}.stack td:empty{display:none}}
+
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:10px;padding:10px 16px;font-size:14px;font-weight:600;z-index:11;max-width:calc(100vw - 32px)}
+@media(max-width:1000px){#toast{bottom:84px}}
+@media(prefers-reduced-motion:reduce){.card{transition:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="9" fill="#0a5cff"/><path d="M9 24.5 10.2 20 21 9.2a2.1 2.1 0 0 1 3 0l.8.8a2.1 2.1 0 0 1 0 3L14 23.8Z" fill="#ffd84a"/><path d="M9 26h16" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>
+    <div><b>Makerspace for Writing</b><span>Team Merlion</span></div>
+  </div>
+  <nav>
+    <button data-tab="review" aria-pressed="true">Team Essays</button>
+    <button data-tab="mine" aria-pressed="false">My Essay</button>
+    <button data-tab="dash" aria-pressed="false">Dashboard</button>
+  </nav>
+  <span class="grow"></span>
+  <button id="acct" aria-haspopup="true" aria-expanded="false"></button>
+</header>
+<div id="acctMenu" hidden></div>
+
+<main>
+  <!-- Team Essays -->
+  <div id="view-review" class="grid">
+    <aside>
+      <h2 class="lbl">Team Essays</h2>
+      <div id="essays"></div>
+    </aside>
+    <section><article id="reviewPaper" class="paper"></article></section>
+    <aside class="side" id="reviewSide">
+      <h2 class="lbl" id="scLabel">Language Shortcuts</h2>
+      <div id="shortcuts"></div>
+      <h2 class="lbl">Questions</h2>
+      <div id="reviewCards" class="cards"></div>
+    </aside>
+  </div>
+
+  <!-- My Essay -->
+  <div id="view-mine" class="grid2" hidden>
+    <section><article id="minePaper" class="paper"></article></section>
+    <aside class="side" id="mineSide"></aside>
+  </div>
+
+  <!-- Dashboard -->
+  <div id="view-dash" class="dash" hidden></div>
+</main>
+
+<div id="tip" hidden></div>
+<div id="selbar" hidden></div>
+<div id="explainCard" hidden></div>
+<div id="toast" hidden role="status"></div>
+<input type="file" id="fileIn" accept=".txt,.docx" hidden>
+
+<!-- Prompt dialog -->
+<div id="overlay" role="dialog" aria-modal="true" aria-labelledby="dlgQ">
+  <div id="dlg"><div class="in">
+    <h4 id="dlgName"></h4>
+    <div class="q" id="dlgQ"></div>
+    <blockquote id="dlgText"></blockquote>
+    <label for="dlgInput" style="font-weight:700;font-size:14px" id="dlgLabel"></label>
+    <div class="chips" id="starters"></div>
+    <textarea id="dlgInput" placeholder="Ask the writer a question about what you noticed. Don't rewrite the sentence for them."></textarea>
+    <div class="guide" id="dlgGuide"></div>
+    <details><summary>Why This Matters</summary><p id="dlgMeta"></p><p id="dlgRule"></p><p id="dlgEx"></p></details>
+    <div class="row">
+      <button class="btn alt" id="dlgCancel">Cancel</button>
+      <button class="btn" id="dlgSave">Save Question</button>
+    </div>
+  </div></div>
+</div>
+
+<script>
+{
+/* =====================================================================
+   DATA: edit these to change the team, essays and shortcuts.
+   ===================================================================== */
+const PEOPLE = [
+  {id:'liwei',   name:'Li Wei',   color:'#5b5bd6'},
+  {id:'priya',   name:'Priya',    color:'#c2410c'},
+  {id:'hafiz',   name:'Hafiz',    color:'#0f766e'},
+  {id:'meiling', name:'Mei Ling', color:'#a21caf'},
+  {id:'prof',    name:'Professor', ini:'Pr', color:'#334155', role:'supervisor'}   // sees all essays + team data, no essay of their own
+];
+const STUDENTS = PEOPLE.filter(p => !p.role);
+const MIN_WORDS = 4;   // shortest question a reviewer can save
+
+// Each essay is plain text; a blank line separates paragraphs.
+const ESSAYS = [
+  {id:'e1', author:'liwei', title:'AI should be allowed, with rules', text:[
+    'Generative AI tools like ChatGPT has become part of student life in NTU. Everyone use it for their assignments now, and this is changing how we learn. It is believed that banning AI is impossible.',
+    'In my opinion, AI help students who are weak in English. When I was in Year 1, I use it to check my grammar and my grades improved a lot, I think other students can benefit too. However, AI can explain difficult concepts quickly.',
+    'But there are also problems. Students who copy answers. They do not learn the thing they are supposed to learn. So universities should allow AI but with rules.'
+  ].join('\n\n')},
+  {id:'e2', author:'priya', title:'Banning AI is the wrong question', text:[
+    'The debate about AI in coursework are often framed as a choice between banning and allowing. This framing misses the point. What matters is what an assignment is trying to assess.',
+    'If an essay is meant to test whether students can build an argument, then AI that writes the argument defeats its purpose. Therefore, AI that checks citations does not. It is widely accepted that assessment should match learning outcomes.',
+    'Universities always struggle to keep up with technology. They needed clear rules for each module, which lecturers will design based on their outcomes. This would be fairer than one rule for everyone.'
+  ].join('\n\n')},
+  {id:'e3', author:'hafiz', title:'AI and fairness', text:[
+    'Not every student can afford the paid version of AI tools, this creates an unfair advantage. Students with a paid plan gets better answers and faster replies.',
+    'Some people say that the free version is good enough. This is not true because the paid one is way better and super useful for coding. Also it was believed that rich students already had more resources.',
+    'The university should provide AI tools to every student. The university should make sure everyone has the same access. Equal access is important for fairness and the university should ensure it.'
+  ].join('\n\n')},
+  {id:'e4', author:'meiling', title:'Learning with, not from, AI', text:[
+    'When students use AI to generate essays, they skip the struggle that makes learning happen. Research show that effortful practice leads to better memory.',
+    'Yet AI can also be a tutor. A student who asks it to explain a proof step by step, and then tries the next step alone. That is a good use. Thus, the problem is not the tool but the way it is used.',
+    'Lecturers should teach students how to use AI well. It will help them in their future jobs as well, since all companies uses AI now.'
+  ].join('\n\n')}
+];
+
+// Earlier versions, so the version history has something in it.
+const EARLIER = {
+  e1: [
+    {at:'2026-12-08T22:10', name:'', edit: t => t.replace(' It is believed that banning AI is impossible.', '').replace(' However, AI can explain difficult concepts quickly.', '').replace(' So universities should allow AI but with rules.', '')},
+    {at:'2026-12-09T19:40', name:'', edit: t => t.replace(' However, AI can explain difficult concepts quickly.', '')}
+  ],
+  e3: [{at:'2026-12-09T08:30', name:'', edit: t => t.replace(' Equal access is important for fairness and the university should ensure it.', '')}]
+};
+
+// Language shortcuts. signal = what the error may reveal; element = Paul-Elder element;
+// rule + example = plain-English help, shown on hover and in the prompt.
+const SHORTCUTS = [
+  {id:'sva', name:'Subject-verb agreement', plain:"Verb doesn't match subject", color:'#e6261f', element:'Concepts',
+   signal:'The writer may be unsure what the real subject of the claim is.',
+   prompt:'Who or what is actually doing the action here? Is it the same thing the paragraph is about?',
+   rule:'The verb must match its subject: one thing takes "has" or "uses", many things take "have" or "use".',
+   example:'"Tools like ChatGPT has become..." The subject is "tools", so the verb is "have".'},
+  {id:'pron', name:'Vague pronoun', plain:"Unclear 'this' or 'it'", color:'#0a5cff', element:'Assumptions',
+   signal:'An idea is assumed to be clear when it was never named.',
+   prompt:'What does "this" refer to? Could a reader outside the team name it?',
+   rule:'Words like this, it and they must point back to a noun the reader can find.',
+   example:'"...and this is changing how we learn." This what? The habit? The tool?'},
+  {id:'tense', name:'Tense shift', plain:'Time jumps around', color:'#e0a100', element:'Information',
+   signal:'Past findings, present truths and predictions are being mixed.',
+   prompt:'Is this a past finding, a general truth, or a prediction? Which does the argument need?',
+   rule:'Keep one tense unless the time really changes. Use the past for what happened and the present for what is generally true.',
+   example:'"When I was in Year 1, I use it..." The time is past, so "used".'},
+  {id:'runon', name:'Run-on or comma splice', plain:'Sentences glued together', color:'#00a05a', element:'Inferences',
+   signal:'Two ideas are joined without deciding how they relate.',
+   prompt:'How do these two ideas connect: cause, contrast, or example? What word would show it?',
+   rule:'Two full sentences joined only by a comma. Use a full stop, a semicolon, or a linking word.',
+   example:'"...my grades improved a lot, I think other students can benefit too."'},
+  {id:'frag', name:'Sentence fragment', plain:'Incomplete sentence', color:'#8a3ffc', element:'Question at issue',
+   signal:'A point is gestured at but not stated as a full claim.',
+   prompt:'What exactly is the claim here? Can it be stated as one complete sentence?',
+   rule:'A group of words that ends with a full stop but has no complete main clause.',
+   example:'"Students who copy answers." Students who copy answers do what?'},
+  {id:'conn', name:'Wrong connector', plain:"Linking word doesn't fit", color:'#ff6f00', element:'Inferences',
+   signal:'The logical link between sentences is weak or wrong.',
+   prompt:'Does the second sentence really follow from, or contrast with, the first?',
+   rule:'However, therefore and thus each signal a different logical link. Check it matches the two ideas.',
+   example:'"However" used where the sentence agrees with the one before it.'},
+  {id:'gen', name:'Overgeneralisation', plain:'Claim is too broad', color:'#0097a7', element:'Information',
+   signal:'The claim is broader than the evidence.',
+   prompt:'What evidence supports "all"? Would "many" or "in this study" be more accurate?',
+   rule:'Words like always, everyone and all claim something about every case.',
+   example:'"Everyone uses it for their assignments." Everyone?'},
+  {id:'passive', name:'Agentless passive', plain:"Hidden 'who'", color:'#d81b60', element:'Point of view',
+   signal:'The source or point of view is hidden.',
+   prompt:'Who believes this? Whose perspective is missing?',
+   rule:'"It is believed that..." hides who believes it. Academic writing usually names the source.',
+   example:'"It is widely accepted that..." Accepted by whom?'},
+  {id:'word', name:'Informal word choice', plain:'Vague or casual word', color:'#6d4c41', element:'Concepts',
+   signal:'The concept is not yet precise in the writer\'s mind.',
+   prompt:'What is the precise term the field uses for this idea?',
+   rule:'Informal or vague words (thing, way better, super) make academic claims less precise.',
+   example:'"...way better and super useful for coding."'},
+  {id:'rep', name:'Repetition', plain:'Saying it again', color:'#546e7a', element:'Purpose and implications',
+   signal:'The argument is not moving forward.',
+   prompt:'What does this paragraph add that the last one did not? Where is the argument going next?',
+   rule:'The same point said again in different words, without adding anything new.',
+   example:'"The university should... The university should... the university should..."'}
+];
+
+const STARTERS = ['I wonder whether ', 'Could you clarify ', 'What did you mean by ', 'How does this connect to ', 'Is there evidence that '];
+
+const SEED = [
+  {essay:'e1', find:'ChatGPT has become', sc:'sva', by:'priya', at:'2026-12-10T10:02',
+   comment:'Is your subject "tools" or "ChatGPT"? Your essay is about AI in general, so which one do you mean to talk about?',
+   reflection:'I meant AI tools in general. I named ChatGPT because it is the one everyone uses, but my argument is about all of them.'},
+  {essay:'e1', find:'Everyone use it', sc:'sva', by:'meiling', at:'2026-12-10T10:30',
+   comment:'Who is "everyone" here: all NTU students, or the people you know?'},
+  {essay:'e1', find:'AI help students', sc:'sva', by:'hafiz', at:'2026-12-10T11:05',
+   comment:'Does AI help on its own, or do students use it to help themselves? Who is acting?'},
+  {essay:'e1', find:'this is changing how we learn', sc:'pron', by:'hafiz', at:'2026-12-10T11:40',
+   comment:'What is "this"? Everyone using AI, or using it for assignments specifically?'},
+  {essay:'e1', find:'However, AI can explain difficult concepts quickly.', sc:'conn', by:'meiling', at:'2026-12-11T09:15',
+   comment:'This sentence agrees with the one before it. What were you contrasting?'},
+  {essay:'e3', find:'tools, this creates', sc:'runon', by:'liwei', at:'2026-12-11T14:20',
+   comment:'Is the price the cause of the unfair advantage? What word would show that link?'},
+  {essay:'e3', find:'The university should make sure everyone has the same access.', sc:'rep', by:'priya', at:'2026-12-11T16:00',
+   comment:'This repeats your first sentence. What would "same access" look like in practice?'}
+];
+
+const IDLE_MS = 60000;   // a new version is saved after a minute without typing
+
+/* =====================================================================
+   STATE (saved in this browser's localStorage)
+   ===================================================================== */
+const KEY = 'mfw-v5';
+const byId = (arr, id) => arr.find(x => x.id === id);
+const person = id => byId(PEOPLE, id);
+const nameOf = id => person(id)?.name || id;
+const essayOf = id => byId(ESSAYS, id);
+const scOf = id => byId(SHORTCUTS, id);
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let state;
+const ui = {editing:null, tab:'review', pending:null, active:null, hist:null, histNamed:false, showChanges:true, naming:null, sample:null, dirty:false};
+
+function freshState(){
+  const s = {me:'liwei', essay:'e2', docs:{}, tags:[], log:[], cache:{}, n:1};
+  for (const e of ESSAYS){
+    const versions = (EARLIER[e.id] || []).map(v => ({id:'v'+s.n++, at:v.at, name:v.name, text:v.edit(e.text)}));
+    versions.push({id:'v'+s.n++, at:'2026-12-09T21:00', name: e.id === 'e1' ? 'First full draft' : '', text:e.text});
+    s.docs[e.id] = {text:e.text, versions};
+  }
+  for (const d of SEED){
+    const start = s.docs[d.essay].text.indexOf(d.find);
+    if (start < 0) continue;
+    const tag = {id:'t'+s.n++, essay:d.essay, start, end:start + d.find.length, text:d.find, sc:d.sc, by:d.by,
+      comment:d.comment, at:d.at, ms:38000 + s.n * 6100 % 50000, status:'open'};
+    if (d.reflection) tag.reflection = d.reflection;
+    s.tags.push(tag);
+    s.log.push(row(d.at, 'tag_saved', d.by, d.essay, {sc:d.sc, text:d.find, detail:d.comment, ms:tag.ms}));
+  }
+  return s;
+}
+function load(){
+  try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.docs && s.tags) return s; } catch(e){}
+  return freshState();
+}
+function save(){ try { localStorage.setItem(KEY, JSON.stringify(state)); } catch(e){} }
+
+// Activity log (kept for research; not shown in the app).
+function row(time, event, user, essayId, o = {}){
+  return {time, event, user, writer:essayOf(essayId).author, essay:essayId,
+    shortcut:o.sc || '', element:o.sc ? scOf(o.sc).element : '', text:o.text || '', detail:o.detail || '', ms:o.ms ?? ''};
+}
+function log(event, essayId, o){ state.log.push(row(now(), event, state.me, essayId, o)); }
+function now(){
+  const d = new Date(), p = n => String(n).padStart(2,'0');
+  return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
+}
+const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const dateOf = t => new Date(t.slice(0,10) + 'T00:00');
+const when = t => `${+t.slice(8,10)} ${MONTHS[+t.slice(5,7)-1]}, ${t.slice(11,16)}`;
+const dayName = t => dateOf(t).toLocaleDateString('en-GB', {weekday:'long', day:'numeric', month:'long'});
+const myEssay = () => ESSAYS.find(e => e.author === state.me);
+const isSup = () => person(state.me).role === 'supervisor';
+const words = s => s.split(/\s+/).filter(Boolean).length;
+const doc = id => state.docs[id];
+const avatar = (pid, cls='') => { const p = person(pid); const ini = p.ini || p.name.split(' ').map(w => w[0]).join('').slice(0,2);
+  return `<span class="av ${cls}" style="--a:${p.color}" aria-hidden="true">${esc(ini)}</span>`; };
+function toast(msg){ const t = $('toast'); t.textContent = msg; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => t.hidden = true, 3500); }
+
+/* =====================================================================
+   HIGHLIGHTED TEXT
+   ===================================================================== */
+const openTags = id => state.tags.filter(t => t.essay === id && t.status === 'open');
+function highlight(essayId, text){
+  const tags = openTags(essayId).filter(t => !t.changed);
+  const cuts = [...new Set([0, text.length, ...tags.flatMap(t => [t.start, t.end])])].filter(x => x <= text.length).sort((a,b) => a-b);
+  let html = '';
+  for (let i = 0; i < cuts.length - 1; i++){
+    const a = cuts[i], b = cuts[i+1], piece = esc(text.slice(a, b));
+    const on = tags.filter(t => t.start <= a && t.end >= b);
+    if (!on.length){ html += piece; continue; }
+    const top = on[on.length-1];
+    html += `<mark class="hl${on.length>1?' multi':''}${on.some(t => t.id === ui.active)?' on':''}" data-tag="${top.id}" style="--c:${scOf(top.sc).color}">${piece}</mark>`;
+  }
+  return html;
+}
+
+/* =====================================================================
+   RENDER
+   ===================================================================== */
+function render(){
+  const me = person(state.me);
+  $('acct').innerHTML = `${avatar(me.id)}<span>${esc(me.name)}</span><span aria-hidden="true">▾</span>`;
+  if (isSup() && ui.tab === 'mine') ui.tab = 'review';
+  document.querySelectorAll('nav button').forEach(b => { b.setAttribute('aria-pressed', b.dataset.tab === ui.tab); b.hidden = b.dataset.tab === 'mine' && isSup(); });
+  for (const t of ['review','mine','dash']) $('view-'+t).hidden = ui.tab !== t;
+  hideFloating();
+  if (ui.tab === 'review') renderReview();
+  if (ui.tab === 'mine') renderMine();
+  if (ui.tab === 'dash') renderDash();
+}
+
+/* ---------- Team Essays ---------- */
+function renderReview(){
+  if (essayOf(state.essay).author === state.me) state.essay = ESSAYS.find(e => e.author !== state.me).id;
+  const sup = isSup();
+  $('essays').innerHTML = ESSAYS.filter(e => e.author !== state.me).map(e => {
+    const n = openTags(e.id).length;
+    return `<button data-essay="${e.id}" aria-current="${e.id===state.essay}">${avatar(e.author)}<span><b>${esc(nameOf(e.author))}</b><small>${esc(e.title)}</small><small>${n} open question${n===1?'':'s'}</small></span></button>`;
+  }).join('') + (sup ? '' : `<button data-tab="mine">${avatar(state.me)}<span><b>Your Essay</b><small>${esc(myEssay().title)}</small></span></button>`);
+
+  const e = essayOf(state.essay), d = doc(e.id), last = d.versions[d.versions.length-1];
+  $('reviewPaper').innerHTML = `<h3>${esc(e.title)}</h3>
+    <div class="byline">${avatar(e.author,'sm')}<span>${esc(nameOf(e.author))} · Last edited ${esc(when(last.at))}</span></div>
+    <div class="essaytext" id="reviewText">${highlight(e.id, d.text)}</div>`;
+
+  $('scLabel').hidden = $('shortcuts').hidden = sup;
+  $('shortcuts').innerHTML = SHORTCUTS.map((s, i) =>
+    `<div class="scrow" style="--c:${s.color}"><button class="scbtn" data-sc="${s.id}"><kbd>${(i+1)%10}</kbd><span><b>${esc(s.name)}</b><small>${esc(s.plain)}</small></span></button><button class="info" data-info="${s.id}" aria-label="About ${esc(s.name)}">i</button></div>`).join('');
+
+  renderCards('reviewCards', e.id, false);
+}
+
+function renderCards(target, essayId, mine){
+  const tags = state.tags.filter(t => t.essay === essayId);
+  const open = tags.filter(t => t.status === 'open').sort((a,b) => a.start - b.start), done = tags.filter(t => t.status !== 'open');
+  const empty = mine ? `<p class="empty">No open questions on your essay.</p>`
+    : `<p class="empty">No questions yet. Highlight a phrase in the essay, then pick a language shortcut.</p>`;
+  $(target).innerHTML = (open.length ? open.map(t => card(t, mine)).join('') : empty) +
+    (done.length ? `<details class="sub"><summary>${done.length} Addressed</summary><div class="cards">${done.map(t => card(t, mine)).join('')}</div></details>` : '');
+}
+
+function card(t, mine){
+  const sc = scOf(t.sc), done = t.status !== 'open', author = essayOf(t.essay).author;
+  const ed = ui.editing && ui.editing.id === t.id ? ui.editing.kind : null;
+  const acts = [];
+  if (t.by === state.me && !done && !ed) acts.push(`<button class="icon" data-editq="${t.id}" title="Edit your question" aria-label="Edit your question">✎</button>`);
+  if (mine && !done) acts.push(`<button class="icon ok" data-close="${t.id}" title="Mark as addressed" aria-label="Mark as addressed">✓</button>`);
+  if (t.by === state.me && !done) acts.push(`<button class="icon x" data-del="${t.id}" title="Delete your question" aria-label="Delete your question">✕</button>`);
+  const editBox = (kind, val) => `<textarea data-editbox="${t.id}" aria-label="Edit">${esc(val)}</textarea>
+    <div class="row"><button class="btn small" data-saveedit="${kind}">Save</button><button class="btn small alt" data-canceledit>Cancel</button></div>`;
+  let foot = '';
+  if (ed === 'r') foot = editBox('r', t.reflection);
+  else if (t.reflection) foot = `<div class="refl">${avatar(author,'sm')}<span>${esc(t.reflection)}</span>${mine && !done ? `<button class="icon" data-editr="${t.id}" title="Edit your reflection" aria-label="Edit your reflection">✎</button>` : ''}</div>`;
+  else if (mine && !done) foot = `<textarea data-refl="${t.id}" aria-label="Your reflection" placeholder="What does this question make you rethink?"></textarea><div class="row"><button class="btn small alt" data-savere="${t.id}">Save Reflection</button></div>`;
+  else if (!done) foot = `<div class="note">Waiting for ${esc(nameOf(author))}'s reflection.</div>`;
+  if (t.changed && !done) foot += `<div class="note">You've changed this phrase. It will be marked as addressed when this version is saved.</div>`;
+  const status = done ? `<span class="status">✓ Addressed${t.closedHow === 'revision' ? ' by revision' : ''} · ${esc(when(t.closedAt))}</span>` : '';
+  return `<div class="card${done?' done':''}${t.changed?' changed':''}${t.id===ui.active?' on':''}" id="card-${t.id}" data-card="${t.id}" style="--c:${sc.color}">
+    <div class="top"><span>${esc(sc.name)}</span><span class="el">${esc(sc.element)}</span></div>
+    <q>${esc(t.text)}</q>
+    ${ed === 'q' ? editBox('q', t.comment) : `<div class="prompt">${esc(t.comment)}</div>`}
+    <div class="who">${avatar(t.by,'sm')}<span>${esc(nameOf(t.by))} · ${esc(when(t.at))}${t.edited ? ' · edited' : ''}</span><span class="acts">${acts.join('')}</span></div>
+    ${foot}${status}</div>`;
+}
+function rerenderCards(){
+  if (ui.tab === 'review') renderCards('reviewCards', state.essay, false);
+  else if (ui.tab === 'mine' && $('mineCards')) renderCards('mineCards', myEssay().id, true);
+}
+
+/* ---------- My Essay: direct editing ---------- */
+function renderMine(){
+  const e = myEssay(), d = doc(e.id);
+  if (ui.hist !== null){ renderHistory(); return; }
+  $('minePaper').innerHTML = `<h3>${esc(e.title)}</h3>
+    <div class="toolbar">
+      <span class="saved" id="savedMsg">All changes saved</span>
+      <button class="btn small blue" id="explainMine" hidden>Explain</button>
+      <button class="btn small alt" id="openHist">Version History</button>
+      <button class="btn small alt" id="importBtn">Import</button>
+      <button class="btn small alt" id="exportBtn">Export</button>
+    </div>
+    <div class="editor">
+      <div class="essaytext backdrop" id="backdrop" aria-hidden="true"></div>
+      <textarea class="essaytext" id="ta" aria-label="Your essay" spellcheck="true"></textarea>
+    </div>`;
+  $('ta').value = d.text;
+  paintBackdrop();
+  $('mineSide').innerHTML = `<h2 class="lbl">Questions from Your Team</h2><div id="mineCards" class="cards"></div>`;
+  renderCards('mineCards', e.id, true);
+}
+function paintBackdrop(){
+  const id = myEssay().id;
+  $('backdrop').innerHTML = highlight(id, doc(id).text) + '\n ';
+  const ta = $('ta'); ta.style.height = 'auto'; ta.style.height = ta.scrollHeight + 'px';
+}
+
+// While typing: shift tags that sit after the edit; flag tags whose phrase was changed.
+function onType(){
+  const id = myEssay().id, d = doc(id), oldT = d.text, newT = $('ta').value;
+  if (oldT === newT) return;
+  let p = 0; while (p < oldT.length && p < newT.length && oldT[p] === newT[p]) p++;
+  let s = 0; while (s < oldT.length - p && s < newT.length - p && oldT[oldT.length-1-s] === newT[newT.length-1-s]) s++;
+  const oldEnd = oldT.length - s, delta = newT.length - oldT.length;
+  let cardsChanged = false;
+  for (const t of openTags(id)){
+    if (t.changed){
+      const i = newT.indexOf(t.text);
+      if (i >= 0){ t.start = i; t.end = i + t.text.length; t.changed = false; cardsChanged = true; }
+      continue;
+    }
+    if (t.end <= p) continue;
+    if (t.start >= oldEnd){ t.start += delta; t.end += delta; continue; }
+    t.changed = true; cardsChanged = true;
+  }
+  d.text = newT;
+  ui.dirty = true;
+  paintBackdrop();
+  if (cardsChanged) renderCards('mineCards', id, true);
+  $('savedMsg').textContent = 'Saving…';
+  clearTimeout(onType.s); onType.s = setTimeout(() => { save(); if ($('savedMsg')) $('savedMsg').textContent = 'All changes saved'; }, 700);
+  clearTimeout(onType.v); onType.v = setTimeout(() => snapshot(), IDLE_MS);
+}
+
+// Save a version (like Google Docs: after a pause, or when you leave the page).
+function snapshot(opts = {}){
+  clearTimeout(onType.v);
+  if (!myEssay()) return;
+  const e = myEssay(), d = doc(e.id), last = d.versions[d.versions.length-1];
+  if (d.text === last.text && !opts.force) { ui.dirty = false; return; }
+  const at = now();
+  d.versions.push({id:'v'+state.n++, at, name:opts.name || '', text:d.text});
+  let fixed = 0;
+  for (const t of openTags(e.id).filter(t => t.changed)){
+    t.status = 'addressed'; t.closedHow = 'revision'; t.closedAt = at; t.changed = false; fixed++;
+    log('tag_addressed', e.id, {sc:t.sc, text:t.text, detail:'changed in revision'});
+  }
+  log('version_saved', e.id, {detail:`version ${d.versions.length}: ${words(last.text)} → ${words(d.text)} words, ${fixed} question(s) addressed`});
+  ui.dirty = false;
+  save();
+  if (fixed && ui.tab === 'mine' && ui.hist === null && $('mineCards')) renderCards('mineCards', e.id, true);
+}
+
+// Replace the whole text (restore or import): find each open phrase again.
+function replaceText(text, name){
+  snapshot();
+  const id = myEssay().id;
+  doc(id).text = text;
+  for (const t of openTags(id)){
+    const i = text.indexOf(t.text);
+    if (i >= 0){ t.start = i; t.end = i + t.text.length; t.changed = false; } else t.changed = true;
+  }
+  snapshot({name, force:true});
+}
+
+/* ---------- Version history ---------- */
+function renderHistory(){
+  const vs = doc(myEssay().id).versions;
+  const list = vs.map((v, k) => ({v, k})).filter(x => !ui.histNamed || x.v.name || x.k === vs.length-1).reverse();
+  let day = '', items = '';
+  for (const {v, k} of list){
+    const dn = dayName(v.at);
+    if (dn !== day){ items += `<div class="day">${esc(dn)}</div>`; day = dn; }
+    items += ui.naming === k
+      ? `<input class="name" id="nameIn" value="${esc(v.name)}" placeholder="Name this version" aria-label="Version name">`
+      : `<button class="ver" data-ver="${k}"><span>${esc(v.at.slice(11,16))}</span>${v.name ? `<b>${esc(v.name)}</b>` : ''}<i>${k===vs.length-1 ? 'Current' : ''}</i></button>`;
+  }
+  $('mineSide').innerHTML = `<div class="hist">
+    <h2 class="lbl">Version History</h2>
+    <div class="now" id="histNow"></div>
+    <input type="range" id="histRange" min="1" max="${vs.length}" value="${ui.hist+1}" step="1" aria-label="Drag through versions">
+    <label class="chk"><input type="checkbox" id="showChanges" ${ui.showChanges?'checked':''}> Show changes</label>
+    <label class="chk"><input type="checkbox" id="onlyNamed" ${ui.histNamed?'checked':''}> Only show named versions</label>
+    <button class="btn small alt" id="nameVer"></button>
+    ${items}</div>`;
+  showVersion(ui.hist);
+  if (ui.naming !== null){ const n = $('nameIn'); n.focus(); n.select(); }
+}
+// Show one version without rebuilding the slider, so dragging stays smooth.
+function showVersion(i){
+  const e = myEssay(), vs = doc(e.id).versions, v = vs[i], isLast = i === vs.length - 1;
+  ui.hist = i;
+  const prev = i > 0 ? vs[i-1].text : null;
+  $('minePaper').innerHTML = `<div class="banner"><span>${v.name ? esc(v.name) + ' · ' : ''}${esc(when(v.at))}${isLast ? ' · Current version' : ''}</span>
+      ${isLast ? '' : `<button class="btn small" id="restore">Restore This Version</button>`}
+      <button class="btn small alt" id="closeHist">Back to Editing</button></div>
+    <h3>${esc(e.title)}</h3>
+    <div class="essaytext" id="histText">${ui.showChanges && prev !== null ? wordDiff(prev, v.text) : esc(v.text)}</div>`;
+  $('histNow').textContent = `Version ${i+1} of ${vs.length}`;
+  $('histRange').value = i + 1;
+  $('nameVer').textContent = (v.name ? 'Rename' : 'Name') + ' This Version';
+  document.querySelectorAll('.ver').forEach(b => b.setAttribute('aria-current', +b.dataset.ver === i));
+}
+// Word-level diff between two versions (longest common subsequence).
+function wordDiff(a, b){
+  const A = a.match(/\s+|[^\s]+/g) || [], B = b.match(/\s+|[^\s]+/g) || [];
+  const n = A.length, m = B.length;
+  if (n * m > 4e6) return esc(b);
+  const L = Array.from({length:n+1}, () => new Uint16Array(m+1));
+  for (let i = n-1; i >= 0; i--) for (let j = m-1; j >= 0; j--)
+    L[i][j] = A[i] === B[j] ? L[i+1][j+1] + 1 : Math.max(L[i+1][j], L[i][j+1]);
+  let i = 0, j = 0, out = '';
+  while (i < n || j < m){
+    if (i < n && j < m && A[i] === B[j]){ out += esc(A[i]); i++; j++; }
+    else if (j < m && (i === n || L[i][j+1] >= L[i+1][j])){ out += `<ins>${esc(B[j])}</ins>`; j++; }
+    else { out += `<del>${esc(A[i])}</del>`; i++; }
+  }
+  return out;
+}
+function openHistory(){
+  snapshot();
+  ui.hist = doc(myEssay().id).versions.length - 1; ui.naming = null;
+  log('history_opened', myEssay().id, {});
+  render();
+}
+
+/* ---------- Dashboard ---------- */
+function stats(pid){
+  const e = ESSAYS.find(x => x.author === pid), got = state.tags.filter(t => t.essay === e.id);
+  return {received:got.length, open:got.filter(t => t.status === 'open').length, addressed:got.filter(t => t.status !== 'open').length,
+    reflections:got.filter(t => t.reflection).length, given:state.tags.filter(t => t.by === pid).length,
+    versions:doc(e.id).versions.length, got};
+}
+function bars(items){
+  const max = Math.max(1, ...items.map(i => i.n));
+  return `<div class="bars">${items.map(i => `<div class="bar" style="--c:${i.color}"><span>${esc(i.label)}</span><div class="track"><div class="fill" style="width:${i.n/max*100}%"></div></div><b>${i.n}</b></div>`).join('')}</div>`;
+}
+function renderDash(){
+  if (isSup()) return renderSupDash();
+  const me = stats(state.me);
+  const counts = SHORTCUTS.map(s => ({s, n:me.got.filter(t => t.sc === s.id).length})).filter(x => x.n).sort((a,b) => b.n - a.n);
+  const repeated = counts.filter(x => x.n >= 2);
+  const title = repeated.length ? `${esc(repeated[0].s.name)} is your most repeated pattern`
+    : me.received ? `${me.open} of ${me.received} questions on your essay are still open` : 'No questions on your essay yet';
+  const elements = [...new Set(SHORTCUTS.map(s => s.element))].map(el => ({label:el, color:'#3b4754',
+    n:state.tags.filter(t => scOf(t.sc).element === el).length})).filter(x => x.n).sort((a,b) => b.n - a.n);
+
+  $('view-dash').innerHTML = `
+    <div class="who-line">${avatar(state.me,'sm')}<span>${esc(nameOf(state.me))}</span></div>
+    <h2>${title}</h2>
+    <p class="sub">A question closes when you revise the phrase or mark it as addressed after reflecting on it.</p>
+    <div class="stats">
+      <div class="stat key"><b>${me.open}</b><span>Open questions</span></div>
+      <div class="stat"><b>${me.received}</b><span>Questions received</span></div>
+      <div class="stat"><b>${me.addressed}</b><span>Addressed</span></div>
+      <div class="stat"><b>${me.reflections}</b><span>Reflections written</span></div>
+      <div class="stat"><b>${me.given}</b><span>Questions given</span></div>
+      <div class="stat"><b>${me.versions}</b><span>Versions saved</span></div>
+    </div>
+    <h3>Your Repeated Patterns</h3>
+    ${repeated.length ? repeated.map(x => `<div class="pattern" style="--c:${x.s.color}"><b>${esc(x.s.name)} · ${x.n} times · ${esc(x.s.element)}</b>
+      <div>${esc(x.s.signal)}</div><div class="q">Ask yourself: ${esc(x.s.prompt)}</div></div>`).join('')
+      : `<p class="empty">No shortcut has been used on your essay more than once.</p>`}
+    ${counts.length ? `<h3>Questions on Your Essay, by Shortcut</h3>` + bars(counts.map(x => ({label:x.s.name, n:x.n, color:x.s.color}))) : ''}
+    <h3>Team Merlion</h3>
+    ${teamTable()}
+
+    ${elements.length ? `<h3>Elements of Thought in Team Feedback</h3>` + bars(elements) : ''}`;
+}
+function teamTable(){
+  return `<div class="scroll"><table class="stack"><thead><tr><th>Member</th><th class="n">Received</th><th class="n">Open</th><th class="n">Addressed</th><th class="n">Reflections</th><th class="n">Given</th><th class="n">Versions</th></tr></thead><tbody>
+    ${STUDENTS.map(p => ({p, ...stats(p.id)})).map(t => `<tr><td><span class="mem">${avatar(t.p.id,'sm')}${esc(t.p.name)}${t.p.id===state.me?' (You)':''}</span></td><td class="n">${t.received}</td><td class="n">${t.open}</td><td class="n">${t.addressed}</td><td class="n">${t.reflections}</td><td class="n">${t.given}</td><td class="n">${t.versions}</td></tr>`).join('')}
+  </tbody></table></div>`;
+}
+function renderSupDash(){
+  const tags = state.tags, open = tags.filter(t => t.status === 'open').length;
+  const times = state.log.filter(r => r.event === 'tag_saved' && r.ms !== '').map(r => r.ms);
+  const avg = times.length ? Math.round(times.reduce((a,b) => a+b, 0) / times.length / 1000) + 's' : '–';
+  const versions = STUDENTS.reduce((n, p) => n + stats(p.id).versions, 0);
+  const bySc = SHORTCUTS.map(s => ({label:s.name, color:s.color, n:tags.filter(t => t.sc === s.id).length})).filter(x => x.n).sort((a,b) => b.n - a.n);
+  const elements = [...new Set(SHORTCUTS.map(s => s.element))].map(el => ({label:el, color:'#3b4754',
+    n:tags.filter(t => scOf(t.sc).element === el).length})).filter(x => x.n).sort((a,b) => b.n - a.n);
+  $('view-dash').innerHTML = `
+    <div class="who-line">${avatar(state.me,'sm')}<span>${esc(nameOf(state.me))}</span></div>
+    <h2>Team Merlion has ${open} open question${open===1?'':'s'} across ${STUDENTS.length} essays</h2>
+    <p class="sub">Every question, reflection and revision is recorded, so you can export the raw activity for analysis.</p>
+    <div class="tools" style="margin-bottom:20px"><button class="btn" id="exportCsv">Export Activity Data (CSV)</button></div>
+    <div class="stats">
+      <div class="stat key"><b>${tags.length}</b><span>Questions asked</span></div>
+      <div class="stat"><b>${open}</b><span>Open</span></div>
+      <div class="stat"><b>${tags.length - open}</b><span>Addressed</span></div>
+      <div class="stat"><b>${tags.filter(t => t.reflection).length}</b><span>Reflections</span></div>
+      <div class="stat"><b>${versions}</b><span>Versions saved</span></div>
+      <div class="stat"><b>${avg}</b><span>Average time on a prompt</span></div>
+    </div>
+    <h3>Students</h3>${teamTable()}
+    ${bySc.length ? `<h3>Questions by Shortcut</h3>` + bars(bySc) : ''}
+    ${elements.length ? `<h3>Elements of Thought in Team Feedback</h3>` + bars(elements) : ''}`;
+}
+function csv(){
+  const cols = ['time','event','user','writer','essay','shortcut','element','text','detail','ms'];
+  const q = v => `"${String(v).replace(/"/g,'""')}"`;
+  return [cols.join(','), ...state.log.map(r => cols.map(c => q(c === 'user' || c === 'writer' ? nameOf(r[c]) : c === 'shortcut' && r[c] ? scOf(r[c]).name : r[c])).join(','))].join('\n');
+}
+function exportCsv(){
+  const data = csv();
+  if (window.claude){ navigator.clipboard.writeText(data).then(() => toast('Activity data copied. Paste it into Excel or Google Sheets.'), () => toast('Could not copy here.')); return; }
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([data], {type:'text/csv'}));
+  a.download = 'team-merlion-activity.csv';
+  document.body.append(a); a.click(); a.remove();
+  toast('Downloaded team-merlion-activity.csv.');
+}
+
+/* =====================================================================
+   ACTIVE QUESTION: click a highlight, the question scrolls into view
+   ===================================================================== */
+function setActive(id, fromCard){
+  ui.active = id;
+  document.querySelectorAll('mark.hl').forEach(m => m.classList.toggle('on', m.dataset.tag === id));
+  document.querySelectorAll('.card').forEach(c => c.classList.toggle('on', c.dataset.card === id));
+  if (fromCard || !id) return;
+  const c = $('card-' + id); if (!c) return;
+  const side = c.closest('.side');
+  if (innerWidth > 1000 && side){
+    const det = c.closest('details'); if (det) det.open = true;
+    side.scrollBy({top: c.getBoundingClientRect().top - side.getBoundingClientRect().top - 12, behavior:'smooth'});
+  } else c.scrollIntoView({behavior:'smooth', block:'nearest'});
+}
+function caretMoved(){
+  const ta = $('ta'); if (!ta) return;
+  const pos = ta.selectionStart, t = openTags(myEssay().id).find(t => !t.changed && pos >= t.start && pos <= t.end);
+  if (t && t.id !== ui.active) setActive(t.id);
+  $('explainMine').hidden = !(ta.selectionEnd > ta.selectionStart && canExplain(ta.value.slice(ta.selectionStart, ta.selectionEnd).trim()));
+}
+
+/* =====================================================================
+   SELECTION IN A TEAMMATE'S ESSAY -> SHORTCUT -> PROMPT
+   ===================================================================== */
+document.addEventListener('selectionchange', () => {
+  if (ui.tab !== 'review') return;
+  const sel = getSelection();
+  if (!sel.rangeCount || sel.isCollapsed) return;
+  const r = sel.getRangeAt(0), box = $('reviewText');
+  if (!box || !box.contains(r.startContainer) || !box.contains(r.endContainer)) return;
+  const full = doc(state.essay).text;
+  let start = offsetIn(box, r.startContainer, r.startOffset), end = offsetIn(box, r.endContainer, r.endOffset);
+  while (start < end && /\s/.test(full[start])) start++;
+  while (end > start && /\s/.test(full[end-1])) end--;
+  if (end <= start) return;
+  ui.pending = {essay:state.essay, start, end, text:full.slice(start, end)};
+  const rect = r.getBoundingClientRect();
+  ui.pendRect = {left:rect.left + scrollX, top:rect.top + scrollY, bottom:rect.bottom + scrollY};
+  showSelbar();
+});
+function offsetIn(el, node, off){ const r = document.createRange(); r.selectNodeContents(el); r.setEnd(node, off); return r.toString().length; }
+function showSelbar(){
+  const b = $('selbar'), p = ui.pending;
+  if (isSup() && !canExplain(p.text)) return;
+  b.innerHTML = (isSup() ? '' : `<span>${innerWidth > 1000 ? 'Pick a shortcut on the right' : 'Pick a shortcut below'}</span>`) +
+    (canExplain(p.text) ? `<button class="btn small blue" data-explain="review">Explain</button>` : '');
+  b.hidden = false;
+  b.style.left = Math.max(8, Math.min(ui.pendRect.left, innerWidth - b.offsetWidth - 8)) + 'px';
+  b.style.top = (ui.pendRect.top - b.offsetHeight - 8) + 'px';
+}
+function hideFloating(){ $('selbar').hidden = true; $('explainCard').hidden = true; $('tip').hidden = true; }
+
+let openTag = null, openedAt = 0;
+// "Ask, don't judge": a question needs a few words before it can be saved.
+function checkQuestion(){
+  const n = words($('dlgInput').value), g = $('dlgGuide'), ok = n >= MIN_WORDS;
+  const who = openTag ? nameOf(essayOf(openTag.essay).author) : 'the writer';
+  g.textContent = ok ? 'Good: this gives ' + who + ' something to think about.' : `Ask, don't judge: write a question that helps ${who} think (at least ${MIN_WORDS} words).`;
+  g.classList.toggle('ok', ok);
+  $('dlgSave').disabled = !ok;
+}
+function openPrompt(scId){
+  const p = ui.pending;
+  if (isSup()) return;
+  if (!p){ toast('Highlight a phrase in the essay first, then pick a shortcut.'); return; }
+  const sc = scOf(scId);
+  openTag = {essay:p.essay, start:p.start, end:p.end, text:p.text, sc:scId, by:state.me};
+  openedAt = Date.now();
+  log('prompt_opened', p.essay, {sc:scId, text:p.text});
+  hideFloating();
+  $('dlg').style.setProperty('--c', sc.color);
+  $('dlgName').textContent = sc.name + ' · ' + sc.plain;
+  $('dlgQ').textContent = sc.prompt;
+  $('dlgText').textContent = p.text;
+  $('dlgMeta').textContent = 'What it may signal: ' + sc.signal + ' (Paul-Elder element: ' + sc.element + ')';
+  $('dlgRule').textContent = sc.rule;
+  $('dlgEx').textContent = 'Example: ' + sc.example;
+  $('dlgLabel').textContent = 'Your question to ' + nameOf(essayOf(p.essay).author);
+  $('starters').innerHTML = STARTERS.map(s => `<button data-starter="${esc(s)}">${esc(s.trim())}…</button>`).join('');
+  $('dlgInput').value = '';
+  checkQuestion();
+  $('overlay').classList.add('open');
+  $('dlgInput').focus();
+}
+function closePrompt(keep){
+  if (!openTag) return;
+  const ms = Date.now() - openedAt, text = $('dlgInput').value.trim();
+  if (keep){
+    if (words(text) < MIN_WORDS){ $('dlgInput').focus(); return; }
+    const tag = {...openTag, id:'t'+state.n++, comment:text, at:now(), ms, status:'open'};
+    state.tags.push(tag); ui.active = tag.id;
+    log('tag_saved', tag.essay, {sc:tag.sc, text:tag.text, detail:text, ms});
+  } else log('prompt_cancelled', openTag.essay, {sc:openTag.sc, text:openTag.text, ms});
+  openTag = null; ui.pending = null;
+  getSelection().removeAllRanges();
+  $('overlay').classList.remove('open');
+  save(); render();
+}
+
+/* ---------- Shortcut hover card ---------- */
+function tipHTML(s, closable){
+  return `${closable ? '<button class="icon x" data-closetip aria-label="Close">✕</button>' : ''}<b>${esc(s.name)}</b><div class="term">${esc(s.plain)}</div>
+    <p>${esc(s.rule)}</p><p>${esc(s.example)}</p><em>Thinking prompt · ${esc(s.element)}</em><p>${esc(s.prompt)}</p>`;
+}
+function showTip(btn){
+  if (!matchMedia('(hover:hover)').matches || innerWidth <= 1000) return;
+  const s = scOf(btn.dataset.sc), t = $('tip');
+  t.className = ''; t.style.setProperty('--c', s.color);
+  t.innerHTML = tipHTML(s, false);
+  t.hidden = false;
+  const r = btn.closest('.scrow').getBoundingClientRect();
+  t.style.left = Math.max(8, r.left + scrollX - t.offsetWidth - 12) + 'px';
+  t.style.top = Math.max(scrollY + 70, Math.min(r.top + scrollY, scrollY + innerHeight - t.offsetHeight - 12)) + 'px';
+}
+// Touch screens: the "i" button opens the same card above the shortcut bar.
+function showSheet(id){
+  const s = scOf(id), t = $('tip');
+  t.className = 'sheet'; t.style.setProperty('--c', s.color);
+  t.innerHTML = tipHTML(s, true);
+  t.hidden = false;
+}
+
+/* =====================================================================
+   EXPLAIN A PHRASE (ESL support)
+   In the Claude app it asks Claude for the meaning in context.
+   Elsewhere it falls back to a free dictionary for single words.
+   ===================================================================== */
+const oneWord = s => /^[A-Za-z][A-Za-z'-]*$/.test(s);
+const canExplain = s => !!ui.sample || oneWord(s);
+async function explain(text, context, essayId, anchor){
+  const c = $('explainCard'), head = `<strong>“${esc(text.length > 60 ? text.slice(0,60) + '…' : text)}”</strong>`;
+  c.innerHTML = `<div class="top">${head}</div><p>Looking it up…</p>`;
+  c.hidden = false;
+  c.style.left = Math.max(8, Math.min(anchor.left, innerWidth - c.offsetWidth - 8)) + 'px';
+  c.style.top = (anchor.bottom + 10) + 'px';
+  const key = text + '|' + context;
+  log('phrase_explained', essayId, {text, detail: state.cache[key] ? 'cached' : (ui.sample ? 'claude' : 'dictionary')});
+  let body;
+  try {
+    let r = state.cache[key];
+    if (!r && ui.sample){
+      r = await ui.sample.json(
+        'You help ESL university students read essays. Explain the highlighted phrase as it is used in this paragraph. ' +
+        'Reply with JSON only: {"meaning": "plain-English meaning in this context, under 40 words", ' +
+        '"simpler": "a simpler way to say the same thing, or empty", ' +
+        '"note": "one short note if the phrase has a grammar or word-choice problem, else empty. Do not rewrite the sentence."}\n\n' +
+        'Paragraph: """' + context + '"""\nHighlighted phrase: """' + text + '"""', {modelTier:'quick'});
+    } else if (!r){
+      const res = await fetch('https://api.dictionaryapi.dev/api/v2/entries/en/' + encodeURIComponent(text.toLowerCase()));
+      if (!res.ok) throw new Error('none');
+      const data = await res.json(), m = data[0].meanings.slice(0, 2);
+      r = {meaning: m.map(x => `(${x.partOfSpeech}) ${x.definitions[0].definition}`).join(' '), simpler:'', note:'', example: m[0].definitions[0].example || ''};
+    }
+    state.cache[key] = r; save();
+    body = `<b>Meaning</b><p>${esc(r.meaning)}</p>` + (r.simpler ? `<b>In simpler words</b><p>${esc(r.simpler)}</p>` : '') +
+      (r.example ? `<b>Example</b><p>${esc(r.example)}</p>` : '') + (r.note ? `<b>Language note</b><p>${esc(r.note)}</p>` : '');
+  } catch(err){
+    body = `<p>${err && err.code === 'rate_limited' ? 'Too many lookups just now. Try again in a minute.' : 'No explanation found for this phrase.'}</p>`;
+  }
+  c.innerHTML = `<div class="top">${head}<button class="icon" data-closex aria-label="Close">✕</button></div>${body}`;
+}
+const paragraphAround = (text, start, end) => {
+  const a = text.lastIndexOf('\n\n', start), b = text.indexOf('\n\n', end);
+  return text.slice(a < 0 ? 0 : a + 2, b < 0 ? text.length : b);
+};
+
+/* =====================================================================
+   IMPORT / EXPORT
+   ===================================================================== */
+async function importFile(file){
+  let text;
+  try {
+    if (/\.docx$/i.test(file.name)){
+      if (!window.mammoth) await new Promise((ok, no) => { const s = document.createElement('script');
+        s.src = 'https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js'; s.onload = ok; s.onerror = no; document.head.append(s); });
+      text = (await mammoth.extractRawText({arrayBuffer: await file.arrayBuffer()})).value;
+    } else text = await file.text();
+  } catch(e){ toast('Could not read that file. Try a .docx or .txt file.'); return; }
+  text = text.replace(/\r\n?/g, '\n').replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
+  if (!text){ toast('That file looks empty.'); return; }
+  replaceText(text, 'Imported from ' + file.name);
+  log('essay_imported', myEssay().id, {detail:file.name});
+  save(); render();
+  toast('Imported ' + file.name + '. Your previous text is saved in Version History.');
+}
+function exportFile(){
+  const e = myEssay(), text = e.title + '\n\n' + doc(e.id).text;
+  log('essay_exported', e.id, {});
+  if (window.claude){   // inside the Claude app, pages can't download files, so copy instead
+    navigator.clipboard.writeText(text).then(() => toast('Copied your essay to the clipboard.'), () => toast('Could not copy here.'));
+    return;
+  }
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([text], {type:'text/plain'}));
+  a.download = e.title.replace(/[^\w ]+/g,'').trim() + '.txt';
+  document.body.append(a); a.click(); a.remove();
+  toast('Downloaded as a .txt file.');
+}
+
+/* =====================================================================
+   EVENTS
+   ===================================================================== */
+function go(tab){ if (ui.tab === 'mine') snapshot(); ui.editing = null; ui.tab = tab; ui.pending = null; ui.hist = null; ui.active = null; render(); scrollTo(0,0); }
+
+document.addEventListener('click', e => {
+  if (!e.target.closest('#acctMenu, #acct')) { $('acctMenu').hidden = true; $('acct').setAttribute('aria-expanded', false); }
+  const b = e.target.closest('button, mark, .card');
+  if (!b) return;
+  const d = b.dataset;
+  if (b.id === 'acct'){ const m = $('acctMenu'); m.hidden = !m.hidden; b.setAttribute('aria-expanded', !m.hidden);
+    m.innerHTML = `<h4>Switch Account</h4>` + PEOPLE.map(p => `<button data-me="${p.id}">${avatar(p.id)}${esc(p.name)}${p.id===state.me?' ✓':''}</button>`).join('') +
+      `<hr><button id="reset">Reset Demo Data</button>`; return; }
+  if (d.me){ if (ui.tab === 'mine') snapshot(); ui.editing = null; state.me = d.me; ui.pending = null; ui.hist = null; ui.active = null; $('acctMenu').hidden = true; save(); render(); return; }
+  if (b.id === 'reset'){ state = freshState(); ui.hist = null; ui.active = null; $('acctMenu').hidden = true; save(); render(); toast('Demo data reset.'); return; }
+  if (d.tab) return go(d.tab);
+  if (d.essay){ state.essay = d.essay; ui.pending = null; ui.active = null; save(); render(); return; }
+  if (d.sc) return openPrompt(d.sc);
+  if (d.info) return showSheet(d.info);
+  if (d.closetip !== undefined){ $('tip').hidden = true; return; }
+  if (d.editq || d.editr){ ui.editing = {id: d.editq || d.editr, kind: d.editq ? 'q' : 'r'}; rerenderCards(); const box = document.querySelector('[data-editbox]'); if (box) box.focus(); return; }
+  if (d.canceledit !== undefined){ ui.editing = null; rerenderCards(); return; }
+  if (d.saveedit){ const t = byId(state.tags, ui.editing.id), v = document.querySelector('[data-editbox]').value.trim();
+    if (d.saveedit === 'q'){ if (words(v) < MIN_WORDS){ toast(`A question needs at least ${MIN_WORDS} words.`); return; } t.comment = v; t.edited = true; log('question_edited', t.essay, {sc:t.sc, text:t.text, detail:v}); }
+    else { if (!v) return; t.reflection = v; log('reflection_edited', t.essay, {sc:t.sc, text:t.text, detail:v}); }
+    ui.editing = null; save(); rerenderCards(); return; }
+  if (d.starter){ const t = $('dlgInput'); t.value = (t.value ? t.value.trimEnd() + ' ' : '') + d.starter; t.focus(); return; }
+  if (d.explain !== undefined){ const p = ui.pending; if (p) explain(p.text, paragraphAround(doc(p.essay).text, p.start, p.end), p.essay, ui.pendRect); $('selbar').hidden = true; return; }
+  if (d.closex !== undefined){ $('explainCard').hidden = true; return; }
+  if (d.tag){ setActive(d.tag); return; }
+  if (d.del){ const t = byId(state.tags, d.del); state.tags = state.tags.filter(x => x !== t);
+    log('tag_deleted', t.essay, {sc:t.sc, text:t.text}); save(); render(); return; }
+  if (d.savere){ const t = byId(state.tags, d.savere), v = document.querySelector(`[data-refl="${t.id}"]`).value.trim();
+    if (!v) return; t.reflection = v; log('reflection_added', t.essay, {sc:t.sc, text:t.text, detail:v}); save(); render(); return; }
+  if (d.close && !byId(state.tags, d.close).reflection){ const box = document.querySelector(`[data-refl="${d.close}"]`); if (box) box.focus();
+    toast('Write a short reflection first, so your team can see what you thought.'); return; }
+  if (d.close){ const t = byId(state.tags, d.close); t.status = 'addressed'; t.closedHow = 'writer'; t.closedAt = now(); t.changed = false;
+    log('tag_addressed', t.essay, {sc:t.sc, text:t.text, detail:'marked by writer'}); save(); render(); return; }
+  if (d.ver !== undefined){ showVersion(+d.ver); return; }
+  if (d.card){ if (e.target.closest('textarea')) return; setActive(d.card, true);
+    const m = document.querySelector(`mark[data-tag="${d.card}"]`); if (m && ui.tab === 'review') m.scrollIntoView({behavior:'smooth', block:'center'}); return; }
+  switch (b.id){
+    case 'openHist': return openHistory();
+    case 'closeHist': ui.hist = null; return render();
+    case 'restore': { const v = doc(myEssay().id).versions[ui.hist];
+      replaceText(v.text, ''); log('version_restored', myEssay().id, {detail:when(v.at)}); ui.hist = null; save(); render(); toast('Version from ' + when(v.at) + ' restored.'); return; }
+    case 'nameVer': ui.naming = ui.hist; return renderHistory();
+    case 'importBtn': return $('fileIn').click();
+    case 'exportBtn': return exportFile();
+    case 'exportCsv': return exportCsv();
+    case 'explainMine': { const ta = $('ta'), s = ta.selectionStart, en = ta.selectionEnd, r = b.getBoundingClientRect();
+      return explain(ta.value.slice(s, en).trim(), paragraphAround(ta.value, s, en), myEssay().id, {left:r.left + scrollX, bottom:r.bottom + scrollY}); }
+    case 'dlgCancel': return closePrompt(false);
+    case 'dlgSave': return closePrompt(true);
+  }
+});
+document.addEventListener('mousedown', e => {
+  if (e.target.closest('#reviewText')){ $('selbar').hidden = true; ui.pending = null; }
+  if (!e.target.closest('#explainCard, [data-explain], #explainMine')) $('explainCard').hidden = true;
+  if (!e.target.closest('#tip, [data-info]') && $('tip').classList.contains('sheet')) $('tip').hidden = true;
+});
+document.addEventListener('input', e => {
+  if (e.target.id === 'ta') onType();
+  if (e.target.id === 'histRange') showVersion(+e.target.value - 1);
+  if (e.target.id === 'dlgInput') checkQuestion();
+});
+document.addEventListener('change', e => {
+  if (e.target.id === 'showChanges'){ ui.showChanges = e.target.checked; showVersion(ui.hist); }
+  if (e.target.id === 'onlyNamed'){ ui.histNamed = e.target.checked; renderHistory(); }
+  if (e.target.id === 'fileIn' && e.target.files[0]){ importFile(e.target.files[0]); e.target.value = ''; }
+});
+document.addEventListener('keyup', e => { if (e.target.id === 'ta') caretMoved(); });
+document.addEventListener('mouseup', e => { if (e.target.id === 'ta') setTimeout(caretMoved); });
+document.addEventListener('focusout', e => {
+  if (e.target.id === 'nameIn'){ const v = doc(myEssay().id).versions[ui.naming]; if (v){ v.name = e.target.value.trim(); log('version_named', myEssay().id, {detail:v.name}); save(); } ui.naming = null; setTimeout(renderHistory); }
+});
+document.addEventListener('mouseover', e => { const b = e.target.closest('[data-sc]'); if (b) showTip(b); });
+document.addEventListener('mouseout', e => { if (e.target.closest('[data-sc]') && !$('tip').classList.contains('sheet')) $('tip').hidden = true; });
+document.addEventListener('focusin', e => { const b = e.target.closest('[data-sc]'); if (b) showTip(b); else if (!$('tip').classList.contains('sheet')) $('tip').hidden = true; });
+
+document.addEventListener('keydown', e => {
+  if ($('overlay').classList.contains('open')){
+    if (e.key === 'Escape') closePrompt(false);
+    if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) closePrompt(true);
+    return;
+  }
+  if (e.target.id === 'nameIn' && (e.key === 'Enter' || e.key === 'Escape')){ e.preventDefault(); e.target.blur(); return; }
+  if (e.key === 'Escape') hideFloating();
+  if (ui.tab === 'review' && !isSup() && /^[0-9]$/.test(e.key) && !e.target.closest('textarea, select, input') && ui.pending){
+    e.preventDefault();
+    const s = SHORTCUTS[(+e.key + 9) % 10];   // 1 -> first shortcut, 0 -> tenth
+    if (s) openPrompt(s.id);
+  }
+});
+$('overlay').addEventListener('click', e => { if (e.target.id === 'overlay') closePrompt(false); });
+addEventListener('resize', () => { if (ui.tab === 'mine' && $('ta')) paintBackdrop(); hideFloating(); });
+addEventListener('pagehide', () => { if (ui.dirty) snapshot(); save(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden && ui.dirty) snapshot(); });
+
+state = load();
+render();
+if (document.fonts) document.fonts.ready.then(() => { if ($('ta')) paintBackdrop(); });
+
+// Ask-Claude capability (only inside the Claude app). Elsewhere the dictionary fallback is used.
+if (window.claude && claude.use) claude.use('sample').then(s => { if (s) ui.sample = s; }).catch(() => {});
+}
+</script>
+</body>
+</html>
