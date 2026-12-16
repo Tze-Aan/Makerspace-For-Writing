@@ -558,7 +558,7 @@ function renderMine(){
   $('minePaper').innerHTML = `<h3>${esc(e.title)}</h3>
     <div class="toolbar">
       <span class="saved" id="savedMsg">All changes saved</span>
-      <button class="btn small blue" id="explainMine" hidden>Explain</button>
+      <button class="btn small blue" id="explainMine" disabled title="Select a word or phrase in your essay, then click Explain">Explain</button>
       <button class="btn small alt" id="openHist">Version History</button>
       <button class="btn small alt" id="importBtn">Import</button>
       <button class="btn small alt" id="exportBtn">Export</button>
@@ -804,7 +804,7 @@ function caretMoved(){
   const ta = $('ta'); if (!ta) return;
   const pos = ta.selectionStart, t = openTags(myEssay().id).find(t => !t.changed && pos >= t.start && pos <= t.end);
   if (t && t.id !== ui.active) setActive(t.id);
-  $('explainMine').hidden = !(ta.selectionEnd > ta.selectionStart && canExplain(ta.value.slice(ta.selectionStart, ta.selectionEnd).trim()));
+  $('explainMine').disabled = !(ta.selectionEnd > ta.selectionStart && canExplain(ta.value.slice(ta.selectionStart, ta.selectionEnd).trim()));
 }
 
 /* =====================================================================
@@ -914,7 +914,25 @@ function showSheet(id){
    Elsewhere it falls back to a free dictionary for single words.
    ===================================================================== */
 const oneWord = s => /^[A-Za-z][A-Za-z'-]*$/.test(s);
-const canExplain = s => !!ui.sample || oneWord(s);
+const canExplain = s => /[A-Za-z]/.test(s) && s.length <= 300;
+const STOP = new Set('the a an and or but of to in on at for with by from as is are was were be been it its this that these those they them their there here which who whom what when where why how not no so than then too very can could will would should may might must do does did has have had into about over also just only such each other more most some any all'.split(' '));
+// Without AI: look up the meaning of each key word in a free dictionary.
+async function dictLookup(text){
+  const ws = [...new Set((text.match(/[A-Za-z][A-Za-z'-]*/g) || []).map(w => w.toLowerCase()))];
+  const keys = (ws.length === 1 ? ws : ws.filter(w => w.length > 2 && !STOP.has(w))).slice(0, 4);
+  if (!keys.length) keys.push(...ws.filter(w => w.length > 1).slice(0, 4));
+  const out = [];
+  for (const w of keys){
+    try {
+      const res = await fetch('https://api.dictionaryapi.dev/api/v2/entries/en/' + encodeURIComponent(w));
+      if (!res.ok) continue;
+      const m = (await res.json())[0].meanings[0];
+      out.push({w, meaning:`(${m.partOfSpeech}) ${m.definitions[0].definition}`, example:m.definitions[0].example || ''});
+    } catch(e){}
+  }
+  if (!out.length) throw new Error('none');
+  return {words:out};
+}
 async function explain(text, context, essayId, anchor){
   const c = $('explainCard'), head = `<strong>“${esc(text.length > 60 ? text.slice(0,60) + '…' : text)}”</strong>`;
   c.innerHTML = `<div class="top">${head}</div><p>Looking it up…</p>`;
@@ -932,15 +950,12 @@ async function explain(text, context, essayId, anchor){
         'Reply with JSON only: {"meaning": "plain-English meaning in this context, under 40 words", ' +
         '"simpler": "a simpler way to say the same thing, or empty", ' +
         '"note": "one short note if the phrase has a grammar or word-choice problem, else empty. Do not rewrite the sentence."}\n\n' +
-        'Paragraph: """' + context + '"""\nHighlighted phrase: """' + text + '"""', {modelTier:'quick'});
-    } else if (!r){
-      const res = await fetch('https://api.dictionaryapi.dev/api/v2/entries/en/' + encodeURIComponent(text.toLowerCase()));
-      if (!res.ok) throw new Error('none');
-      const data = await res.json(), m = data[0].meanings.slice(0, 2);
-      r = {meaning: m.map(x => `(${x.partOfSpeech}) ${x.definitions[0].definition}`).join(' '), simpler:'', note:'', example: m[0].definitions[0].example || ''};
+        'Paragraph: """' + context + '"""\nHighlighted phrase: """' + text + '"""', {modelTier:'quick'}).catch(() => null);
     }
+    if (!r) r = await dictLookup(text);
     state.cache[key] = r; save();
-    body = `<b>Meaning</b><p>${esc(r.meaning)}</p>` + (r.simpler ? `<b>In simpler words</b><p>${esc(r.simpler)}</p>` : '') +
+    body = r.words ? `<b>${r.words.length > 1 ? 'Word meanings' : 'Meaning'}</b>` + r.words.map(x => `<p><strong>${esc(x.w)}</strong> ${esc(x.meaning)}${x.example ? `<br><i>“${esc(x.example)}”</i>` : ''}</p>`).join('') :
+      `<b>Meaning</b><p>${esc(r.meaning)}</p>` + (r.simpler ? `<b>In simpler words</b><p>${esc(r.simpler)}</p>` : '') +
       (r.example ? `<b>Example</b><p>${esc(r.example)}</p>` : '') + (r.note ? `<b>Language note</b><p>${esc(r.note)}</p>` : '');
   } catch(err){
     body = `<p>${err && err.code === 'rate_limited' ? 'Too many lookups just now. Try again in a minute.' : 'No explanation found for this phrase.'}</p>`;
