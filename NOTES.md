@@ -12,7 +12,8 @@ These are assumptions built into the prototype. They need confirming with Dr Chi
 - A "repeated pattern" means the same shortcut used two or more times on one essay.
 - Reviewers can delete or edit only their own questions. Writers cannot delete questions they received, so no feedback or research data is lost.
 - A question needs at least 4 words ("ask, don't judge").
-- The 10 shortcuts, their Paul-Elder elements and prompts are first drafts, not an agreed set.
+- The 11 QuickMarks, their explanations and thinking prompts come from Dr Chia's table (17 Dec 2026). S/S, Speech Punctuation and Repeated Word have no Turnitin explanation, so that layer is left blank for now. The extra "attitude or feeling" prompt sits under Unclear Transition.
+- The prompts are written in the writer's voice ("Am I..."). Reviewers can tap one to start their question; it is turned into "Are you...". "(this)" is replaced by the tagged phrase.
 
 ## Research data
 

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Makerspace for Writing</title>
-<meta name="claude:search" content="A team peer review app for student essays, with a supervisor view and data export. Reviewers highlight a phrase and pick a language shortcut, such as subject-verb agreement, which opens a critical thinking question instead of a correction. Writers edit their essay directly with autosave and a version history timeline, reflect on each question, and a dashboard shows open and addressed tags and repeated error patterns. It resembles Turnitin QuickMarks crossed with Google Docs comments.">
+<meta name="claude:search" content="A team peer review app for student essays, with a supervisor view and data export. Reviewers highlight a phrase and pick a QuickMark, such as subject-verb agreement, which opens a critical thinking question instead of a correction. Writers edit their essay directly with autosave and a version history timeline, reflect on each question, and a dashboard shows open and addressed tags and repeated error patterns. It resembles Turnitin QuickMarks crossed with Google Docs comments.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -112,6 +112,8 @@ del{background:#fde2e0;color:#8a1c12;border-radius:2px}
 #tip b{display:block;font-size:15px}
 #tip .term{font-size:12px;color:var(--muted);margin-bottom:8px}
 #tip p{margin:0 0 8px}
+#tip ul{margin:4px 0 0;padding-left:18px}
+#tip li{margin-bottom:4px}
 #tip em{color:var(--muted);font-style:normal;font-weight:800;display:block;font-size:12px}
 #tip .x{position:absolute;right:8px;top:8px}
 
@@ -133,6 +135,12 @@ del{background:#fde2e0;color:#8a1c12;border-radius:2px}
 .card .top{display:flex;justify-content:space-between;gap:8px;font-weight:800}
 .card .el{font-weight:600;color:var(--muted);font-size:13px}
 .card q{display:block;margin:6px 0;font-style:italic;color:var(--slate)}
+.card .ask{font-size:13px;margin:4px 0 8px;color:var(--slate)}
+.card .ask summary{cursor:pointer;font-weight:700}
+.card .ask ul{margin:4px 0 0;padding-left:18px}
+.card .ask .ex{margin:4px 0;font-style:italic}
+.scbtn kbd{min-width:22px;text-align:center;box-sizing:border-box}
+.scbtn kbd.none{visibility:hidden}
 .card .prompt{margin:8px 0;font-weight:600}
 .card .who{display:flex;gap:8px;align-items:center;font-size:13px;color:var(--muted)}
 .card .who .acts{margin-left:auto;display:flex;gap:6px}
@@ -166,6 +174,12 @@ details.sub summary{font-size:14px;font-weight:700;cursor:pointer;min-height:32p
 #dlg h4{margin:0;font-size:14px;color:var(--muted);font-weight:700}
 #dlg .q{font-size:24px;line-height:1.25;font-weight:800;margin:8px 0 14px}
 #dlg blockquote{margin:0 0 14px;padding:8px 12px;background:color-mix(in srgb,var(--c) 16%,transparent);border-radius:8px;font-style:italic}
+#dlg .explain{margin:-6px 0 12px;color:var(--slate);font-size:15px}
+#dlg .pbox{background:var(--panel);border-radius:10px;padding:10px 12px;margin-bottom:14px;font-size:14px}
+#dlg .pbox ul{margin:6px 0;padding:0;list-style:none;display:grid;gap:4px}
+#dlg .pbox li button{all:unset;cursor:pointer;display:block;padding:6px 8px;border-radius:6px;background:#fff;border:1px solid var(--line);line-height:1.35}
+#dlg .pbox li button:hover{border-color:var(--c)}
+#dlg .pbox small{color:var(--muted)}
 #dlg .meta{font-size:14px;color:var(--slate);margin-bottom:12px}
 #dlg details{font-size:14px;margin-top:14px;background:var(--panel);border-radius:8px;padding:8px 12px}
 #dlg summary{font-weight:700;cursor:pointer}
@@ -194,6 +208,7 @@ details.sub summary{font-size:14px;font-weight:700;cursor:pointer;min-height:32p
 @media(max-width:600px){.bar{grid-template-columns:minmax(0,1fr) 32px}.bar .track{grid-column:1/-1;grid-row:2}}
 .pattern{border-left:6px solid var(--c);background:var(--panel);border-radius:12px;padding:12px 16px;margin-bottom:10px;max-width:780px}
 .pattern b{display:block}
+.pattern .pq{margin:4px 0 0;padding-left:20px}
 .pattern .q{font-weight:700;margin-top:4px}
 table{border-collapse:collapse;width:100%;font-size:14px}
 th,td{text-align:left;padding:10px;border-bottom:1px solid var(--line);vertical-align:middle}
@@ -234,7 +249,7 @@ td .mem{display:flex;gap:8px;align-items:center;font-weight:700}
     </aside>
     <section><article id="reviewPaper" class="paper"></article></section>
     <aside class="side" id="reviewSide">
-      <h2 class="lbl" id="scLabel">Language Shortcuts</h2>
+      <h2 class="lbl" id="scLabel">QuickMarks</h2>
       <div id="shortcuts"></div>
       <h2 class="lbl">Questions</h2>
       <div id="reviewCards" class="cards"></div>
@@ -262,12 +277,13 @@ td .mem{display:flex;gap:8px;align-items:center;font-weight:700}
   <div id="dlg"><div class="in">
     <h4 id="dlgName"></h4>
     <div class="q" id="dlgQ"></div>
+    <p class="explain" id="dlgExplain"></p>
     <blockquote id="dlgText"></blockquote>
+    <div class="pbox"><b>Thinking Prompts for the Writer</b><ul id="dlgPrompts"></ul><small>The writer sees these with your question. Tap one to start from it.</small></div>
     <label for="dlgInput" style="font-weight:700;font-size:14px" id="dlgLabel"></label>
     <div class="chips" id="starters"></div>
     <textarea id="dlgInput" placeholder="Ask the writer a question about what you noticed. Don't rewrite the sentence for them."></textarea>
     <div class="guide" id="dlgGuide"></div>
-    <details><summary>Why This Matters</summary><p id="dlgMeta"></p><p id="dlgRule"></p><p id="dlgEx"></p></details>
     <div class="row">
       <button class="btn alt" id="dlgCancel">Cancel</button>
       <button class="btn" id="dlgSave">Save Question</button>
@@ -323,60 +339,46 @@ const EARLIER = {
   e3: [{at:'2026-12-09T08:30', name:'', edit: t => t.replace(' Equal access is important for fairness and the university should ensure it.', '')}]
 };
 
-// Language shortcuts. signal = what the error may reveal; element = Paul-Elder element;
-// rule + example = plain-English help, shown on hover and in the prompt.
+// QuickMarks, from Dr Chia's table (Dec 2026). Three layers per QuickMark:
+// name (+ full) = the Turnitin-style shortcut; explain = Turnitin's explanation ('' where it has none);
+// prompts = her critical thinking prompts, written in the writer's own voice. "(this)" is replaced by the tagged phrase.
 const SHORTCUTS = [
-  {id:'sva', name:'Subject-verb agreement', plain:"Verb doesn't match subject", color:'#e6261f', element:'Concepts',
-   signal:'The writer may be unsure what the real subject of the claim is.',
-   prompt:'Who or what is actually doing the action here? Is it the same thing the paragraph is about?',
-   rule:'The verb must match its subject: one thing takes "has" or "uses", many things take "have" or "use".',
-   example:'"Tools like ChatGPT has become..." The subject is "tools", so the verb is "have".'},
-  {id:'pron', name:'Vague pronoun', plain:"Unclear 'this' or 'it'", color:'#0a5cff', element:'Assumptions',
-   signal:'An idea is assumed to be clear when it was never named.',
-   prompt:'What does "this" refer to? Could a reader outside the team name it?',
-   rule:'Words like this, it and they must point back to a noun the reader can find.',
-   example:'"...and this is changing how we learn." This what? The habit? The tool?'},
-  {id:'tense', name:'Tense shift', plain:'Time jumps around', color:'#e0a100', element:'Information',
-   signal:'Past findings, present truths and predictions are being mixed.',
-   prompt:'Is this a past finding, a general truth, or a prediction? Which does the argument need?',
-   rule:'Keep one tense unless the time really changes. Use the past for what happened and the present for what is generally true.',
-   example:'"When I was in Year 1, I use it..." The time is past, so "used".'},
-  {id:'runon', name:'Run-on or comma splice', plain:'Sentences glued together', color:'#00a05a', element:'Inferences',
-   signal:'Two ideas are joined without deciding how they relate.',
-   prompt:'How do these two ideas connect: cause, contrast, or example? What word would show it?',
-   rule:'Two full sentences joined only by a comma. Use a full stop, a semicolon, or a linking word.',
-   example:'"...my grades improved a lot, I think other students can benefit too."'},
-  {id:'frag', name:'Sentence fragment', plain:'Incomplete sentence', color:'#8a3ffc', element:'Question at issue',
-   signal:'A point is gestured at but not stated as a full claim.',
-   prompt:'What exactly is the claim here? Can it be stated as one complete sentence?',
-   rule:'A group of words that ends with a full stop but has no complete main clause.',
-   example:'"Students who copy answers." Students who copy answers do what?'},
-  {id:'conn', name:'Wrong connector', plain:"Linking word doesn't fit", color:'#ff6f00', element:'Inferences',
-   signal:'The logical link between sentences is weak or wrong.',
-   prompt:'Does the second sentence really follow from, or contrast with, the first?',
-   rule:'However, therefore and thus each signal a different logical link. Check it matches the two ideas.',
-   example:'"However" used where the sentence agrees with the one before it.'},
-  {id:'gen', name:'Overgeneralisation', plain:'Claim is too broad', color:'#0097a7', element:'Information',
-   signal:'The claim is broader than the evidence.',
-   prompt:'What evidence supports "all"? Would "many" or "in this study" be more accurate?',
-   rule:'Words like always, everyone and all claim something about every case.',
-   example:'"Everyone uses it for their assignments." Everyone?'},
-  {id:'passive', name:'Agentless passive', plain:"Hidden 'who'", color:'#d81b60', element:'Point of view',
-   signal:'The source or point of view is hidden.',
-   prompt:'Who believes this? Whose perspective is missing?',
-   rule:'"It is believed that..." hides who believes it. Academic writing usually names the source.',
-   example:'"It is widely accepted that..." Accepted by whom?'},
-  {id:'word', name:'Informal word choice', plain:'Vague or casual word', color:'#6d4c41', element:'Concepts',
-   signal:'The concept is not yet precise in the writer\'s mind.',
-   prompt:'What is the precise term the field uses for this idea?',
-   rule:'Informal or vague words (thing, way better, super) make academic claims less precise.',
-   example:'"...way better and super useful for coding."'},
-  {id:'rep', name:'Repetition', plain:'Saying it again', color:'#546e7a', element:'Purpose and implications',
-   signal:'The argument is not moving forward.',
-   prompt:'What does this paragraph add that the last one did not? Where is the argument going next?',
-   rule:'The same point said again in different words, without adding anything new.',
-   example:'"The university should... The university should... the university should..."'}
+  {id:'sva', name:'SVA', full:'Subject-verb agreement', color:'#e6261f',
+   explain:'The subject and verb of a sentence must agree.',
+   prompts:['Is (this) the key subject in this sentence?', 'If not, is (this) an important subject that I have given enough attention to?']},
+  {id:'ss', name:'S/S', full:'Sentence structure', color:'#00a05a', explain:'',
+   prompts:["What's my key point here?", 'Which is the main clause or sentence?', 'Am I elaborating on this point appropriately?']},
+  {id:'speech', name:'Speech Punctuation', full:'', color:'#e0a100', explain:'',
+   prompts:['What am I trying to introduce in my paragraph?', 'Is it clear who says what?']},
+  {id:'ref', name:'Unclear Reference', full:'', color:'#0a5cff',
+   explain:'When a reader does not know the point of reference, the reader might feel confused: am I supposed to know what you are referring to?',
+   prompts:['What subject am I representing here?', 'Do I have the right words to express my thoughts on this subject?']},
+  {id:'vague', name:'Vague', full:'Unclear', color:'#0097a7',
+   explain:'Someone who reads your essay will not automatically know what you mean to express, so you have to supply details, to show the reader what you mean, not just tell him or her.',
+   prompts:['What do I mean to describe or explain here?', 'How can I make this clearer or more precise?', 'Am I able to use my own words to explain the significance of this idea or am I depending on source quotes to make a point/ argument?']},
+  {id:'unpack', name:'Unpack Concept', full:'', color:'#8a3ffc',
+   explain:'By unpacking this concept, you will realise this is where your key point emerges from.',
+   prompts:['Do I understand the meaning of the keywords I have used, or do I need to look them up in the dictionary?', 'Are there connotations and underlying assumptions that I could derive from it?']},
+  {id:'contra', name:'Self-Contradiction?', full:'', color:'#d81b60',
+   explain:'You may have possibly contradicted yourself on this point.',
+   prompts:['Am I satisfied with my approach to this topic?', 'Do I need to spend time investigating the concepts in my source?', 'Do I need to do additional research?']},
+  {id:'rep', name:'Repeated Word', full:'', color:'#546e7a', explain:'',
+   prompts:['Does this word point to an unacknowledged pattern in my analysis?', 'Is there an implied concept here that I am either wanting to define or ask a question about?']},
+  {id:'weak', name:'Weak Transition', full:'Weak paragraph transition', color:'#ff6f00',
+   explain:'Generally speaking, the way your paragraphs relate to one another displays how sound your argument really is.',
+   prompts:['What is the new idea or subject being introduced in the essay?', 'Why is it important to include?', 'What is its relevance to the essay?']},
+  {id:'conn', name:'Connection?', full:'', color:'#6d4c41',
+   explain:'Building a connection requires careful attention to the ideas you are discussing. Rather than listing ideas, each point you bring up should be meaningful.',
+   prompts:['Can I offer further explication or elaboration of my key ideas using this example/ illustration?', 'What concepts can I use to further my argument?']},
+  {id:'utrans', name:'Unclear Transition', full:'', color:'#3949ab',
+   explain:"When two ideas are not connected, it becomes hard to follow the writer's line of thought.",
+   prompts:['What is the main subject of this sentence and the main subject of the previous sentence?', 'Am I introducing a new subject? If so, is it connected to the previous one?', 'Is there an attitude or feeling towards the subject that I am hoping to encourage in my essay, and is it consistent with my argument?']}
 ];
+// A prompt with "(this)" names the tagged phrase, e.g. Is "ChatGPT" the key subject...
+// Turns a writer's self-question into a reviewer's question: "Am I..." -> "Are you...".
+const toYou = q => q.replace(/\b([Aa])m I\b/g, (m, a) => a === 'A' ? 'Are you' : 'are you').replace(/\bI am\b/g, 'you are')
+  .replace(/\bI\b/g, 'you').replace(/\bmy\b/g, 'your').replace(/\bMy\b/g, 'Your');
+const promptsFor = (s, phrase) => s.prompts.map(p => phrase ? p.replace(/\(this\)/g, '“' + phrase + '”') : p);
 
 const STARTERS = ['I wonder whether ', 'Could you clarify ', 'What did you mean by ', 'How does this connect to ', 'Is there evidence that '];
 
@@ -388,13 +390,13 @@ const SEED = [
    comment:'Who is "everyone" here: all NTU students, or the people you know?'},
   {essay:'e1', find:'AI help students', sc:'sva', by:'hafiz', at:'2026-12-10T11:05',
    comment:'Does AI help on its own, or do students use it to help themselves? Who is acting?'},
-  {essay:'e1', find:'this is changing how we learn', sc:'pron', by:'hafiz', at:'2026-12-10T11:40',
+  {essay:'e1', find:'this is changing how we learn', sc:'ref', by:'hafiz', at:'2026-12-10T11:40',
    comment:'What is "this"? Everyone using AI, or using it for assignments specifically?'},
-  {essay:'e1', find:'However, AI can explain difficult concepts quickly.', sc:'conn', by:'meiling', at:'2026-12-11T09:15',
+  {essay:'e1', find:'However, AI can explain difficult concepts quickly.', sc:'utrans', by:'meiling', at:'2026-12-11T09:15',
    comment:'This sentence agrees with the one before it. What were you contrasting?'},
-  {essay:'e3', find:'tools, this creates', sc:'runon', by:'liwei', at:'2026-12-11T14:20',
+  {essay:'e3', find:'tools, this creates', sc:'ss', by:'liwei', at:'2026-12-11T14:20',
    comment:'Is the price the cause of the unfair advantage? What word would show that link?'},
-  {essay:'e3', find:'The university should make sure everyone has the same access.', sc:'rep', by:'priya', at:'2026-12-11T16:00',
+  {essay:'e3', find:'The university should make sure everyone has the same access.', sc:'vague', by:'priya', at:'2026-12-11T16:00',
    comment:'This repeats your first sentence. What would "same access" look like in practice?'}
 ];
 
@@ -403,7 +405,7 @@ const IDLE_MS = 60000;   // a new version is saved after a minute without typing
 /* =====================================================================
    STATE (saved in this browser's localStorage)
    ===================================================================== */
-const KEY = 'mfw-v5';
+const KEY = 'mfw-v6';
 const byId = (arr, id) => arr.find(x => x.id === id);
 const person = id => byId(PEOPLE, id);
 const nameOf = id => person(id)?.name || id;
@@ -441,7 +443,7 @@ function save(){ try { localStorage.setItem(KEY, JSON.stringify(state)); } catch
 // Activity log (kept for research; not shown in the app).
 function row(time, event, user, essayId, o = {}){
   return {time, event, user, writer:essayOf(essayId).author, essay:essayId,
-    shortcut:o.sc || '', element:o.sc ? scOf(o.sc).element : '', text:o.text || '', detail:o.detail || '', ms:o.ms ?? ''};
+    shortcut:o.sc || '', text:o.text || '', detail:o.detail || '', ms:o.ms ?? ''};
 }
 function log(event, essayId, o){ state.log.push(row(now(), event, state.me, essayId, o)); }
 function now(){
@@ -509,7 +511,7 @@ function renderReview(){
 
   $('scLabel').hidden = $('shortcuts').hidden = sup;
   $('shortcuts').innerHTML = SHORTCUTS.map((s, i) =>
-    `<div class="scrow" style="--c:${s.color}"><button class="scbtn" data-sc="${s.id}"><kbd>${(i+1)%10}</kbd><span><b>${esc(s.name)}</b><small>${esc(s.plain)}</small></span></button><button class="info" data-info="${s.id}" aria-label="About ${esc(s.name)}">i</button></div>`).join('');
+    `<div class="scrow" style="--c:${s.color}"><button class="scbtn" data-sc="${s.id}"><kbd${i>9?' class="none"':''}>${i<10?(i+1)%10:''}</kbd><span><b>${esc(s.name)}</b>${s.full?`<small>${esc(s.full)}</small>`:''}</span></button><button class="info" data-info="${s.id}" aria-label="About ${esc(s.name)}">i</button></div>`).join('');
 
   renderCards('reviewCards', e.id, false);
 }
@@ -518,7 +520,7 @@ function renderCards(target, essayId, mine){
   const tags = state.tags.filter(t => t.essay === essayId);
   const open = tags.filter(t => t.status === 'open').sort((a,b) => a.start - b.start), done = tags.filter(t => t.status !== 'open');
   const empty = mine ? `<p class="empty">No open questions on your essay.</p>`
-    : `<p class="empty">No questions yet. Highlight a phrase in the essay, then pick a language shortcut.</p>`;
+    : `<p class="empty">No questions yet. Highlight a phrase in the essay, then pick a QuickMark.</p>`;
   $(target).innerHTML = (open.length ? open.map(t => card(t, mine)).join('') : empty) +
     (done.length ? `<details class="sub"><summary>${done.length} Addressed</summary><div class="cards">${done.map(t => card(t, mine)).join('')}</div></details>` : '');
 }
@@ -540,9 +542,10 @@ function card(t, mine){
   if (t.changed && !done) foot += `<div class="note">You've changed this phrase. It will be marked as addressed when this version is saved.</div>`;
   const status = done ? `<span class="status">✓ Addressed${t.closedHow === 'revision' ? ' by revision' : ''} · ${esc(when(t.closedAt))}</span>` : '';
   return `<div class="card${done?' done':''}${t.changed?' changed':''}${t.id===ui.active?' on':''}" id="card-${t.id}" data-card="${t.id}" style="--c:${sc.color}">
-    <div class="top"><span>${esc(sc.name)}</span><span class="el">${esc(sc.element)}</span></div>
+    <div class="top"><span>${esc(sc.name)}</span>${sc.full?`<span class="el">${esc(sc.full)}</span>`:''}</div>
     <q>${esc(t.text)}</q>
     ${ed === 'q' ? editBox('q', t.comment) : `<div class="prompt">${esc(t.comment)}</div>`}
+    ${!done ? `<details class="ask"${mine && !t.reflection ? ' open' : ''}><summary>${mine ? 'Ask Yourself' : `Prompts for ${esc(nameOf(author))}`}</summary>${sc.explain ? `<p class="ex">${esc(sc.explain)}</p>` : ''}<ul>${promptsFor(sc, t.text).map(q => `<li>${esc(q)}</li>`).join('')}</ul></details>` : ''}
     <div class="who">${avatar(t.by,'sm')}<span>${esc(nameOf(t.by))} · ${esc(when(t.at))}${t.edited ? ' · edited' : ''}</span><span class="acts">${acts.join('')}</span></div>
     ${foot}${status}</div>`;
 }
@@ -715,8 +718,6 @@ function renderDash(){
   const repeated = counts.filter(x => x.n >= 2);
   const title = repeated.length ? `${esc(repeated[0].s.name)} is your most repeated pattern`
     : me.received ? `${me.open} of ${me.received} questions on your essay are still open` : 'No questions on your essay yet';
-  const elements = [...new Set(SHORTCUTS.map(s => s.element))].map(el => ({label:el, color:'#3b4754',
-    n:state.tags.filter(t => scOf(t.sc).element === el).length})).filter(x => x.n).sort((a,b) => b.n - a.n);
 
   $('view-dash').innerHTML = `
     <div class="who-line">${avatar(state.me,'sm')}<span>${esc(nameOf(state.me))}</span></div>
@@ -731,14 +732,12 @@ function renderDash(){
       <div class="stat"><b>${me.versions}</b><span>Versions saved</span></div>
     </div>
     <h3>Your Repeated Patterns</h3>
-    ${repeated.length ? repeated.map(x => `<div class="pattern" style="--c:${x.s.color}"><b>${esc(x.s.name)} · ${x.n} times · ${esc(x.s.element)}</b>
-      <div>${esc(x.s.signal)}</div><div class="q">Ask yourself: ${esc(x.s.prompt)}</div></div>`).join('')
-      : `<p class="empty">No shortcut has been used on your essay more than once.</p>`}
-    ${counts.length ? `<h3>Questions on Your Essay, by Shortcut</h3>` + bars(counts.map(x => ({label:x.s.name, n:x.n, color:x.s.color}))) : ''}
+    ${repeated.length ? repeated.map(x => `<div class="pattern" style="--c:${x.s.color}"><b>${esc(x.s.name)}${x.s.full?` (${esc(x.s.full)})`:''} · ${x.n} times</b>
+      ${x.s.explain?`<div>${esc(x.s.explain)}</div>`:''}<div class="q">Ask yourself:</div><ul class="pq">${promptsFor(x.s).map(q => `<li>${esc(q)}</li>`).join('')}</ul></div>`).join('')
+      : `<p class="empty">No QuickMark has been used on your essay more than once.</p>`}
+    ${counts.length ? `<h3>Questions on Your Essay, by QuickMark</h3>` + bars(counts.map(x => ({label:x.s.name, n:x.n, color:x.s.color}))) : ''}
     <h3>Team Merlion</h3>
-    ${teamTable()}
-
-    ${elements.length ? `<h3>Elements of Thought in Team Feedback</h3>` + bars(elements) : ''}`;
+    ${teamTable()}`;
 }
 function teamTable(){
   return `<div class="scroll"><table class="stack"><thead><tr><th>Member</th><th class="n">Received</th><th class="n">Open</th><th class="n">Addressed</th><th class="n">Reflections</th><th class="n">Given</th><th class="n">Versions</th></tr></thead><tbody>
@@ -751,8 +750,6 @@ function renderSupDash(){
   const avg = times.length ? Math.round(times.reduce((a,b) => a+b, 0) / times.length / 1000) + 's' : '–';
   const versions = STUDENTS.reduce((n, p) => n + stats(p.id).versions, 0);
   const bySc = SHORTCUTS.map(s => ({label:s.name, color:s.color, n:tags.filter(t => t.sc === s.id).length})).filter(x => x.n).sort((a,b) => b.n - a.n);
-  const elements = [...new Set(SHORTCUTS.map(s => s.element))].map(el => ({label:el, color:'#3b4754',
-    n:tags.filter(t => scOf(t.sc).element === el).length})).filter(x => x.n).sort((a,b) => b.n - a.n);
   $('view-dash').innerHTML = `
     <div class="who-line">${avatar(state.me,'sm')}<span>${esc(nameOf(state.me))}</span></div>
     <h2>Team Merlion has ${open} open question${open===1?'':'s'} across ${STUDENTS.length} essays</h2>
@@ -767,11 +764,10 @@ function renderSupDash(){
       <div class="stat"><b>${avg}</b><span>Average time on a prompt</span></div>
     </div>
     <h3>Students</h3>${teamTable()}
-    ${bySc.length ? `<h3>Questions by Shortcut</h3>` + bars(bySc) : ''}
-    ${elements.length ? `<h3>Elements of Thought in Team Feedback</h3>` + bars(elements) : ''}`;
+    ${bySc.length ? `<h3>Questions by QuickMark</h3>` + bars(bySc) : ''}`;
 }
 function csv(){
-  const cols = ['time','event','user','writer','essay','shortcut','element','text','detail','ms'];
+  const cols = ['time','event','user','writer','essay','shortcut','text','detail','ms'];
   const q = v => `"${String(v).replace(/"/g,'""')}"`;
   return [cols.join(','), ...state.log.map(r => cols.map(c => q(c === 'user' || c === 'writer' ? nameOf(r[c]) : c === 'shortcut' && r[c] ? scOf(r[c]).name : r[c])).join(','))].join('\n');
 }
@@ -830,7 +826,7 @@ function offsetIn(el, node, off){ const r = document.createRange(); r.selectNode
 function showSelbar(){
   const b = $('selbar'), p = ui.pending;
   if (isSup() && !canExplain(p.text)) return;
-  b.innerHTML = (isSup() ? '' : `<span>${innerWidth > 1000 ? 'Pick a shortcut on the right' : 'Pick a shortcut below'}</span>`) +
+  b.innerHTML = (isSup() ? '' : `<span>${innerWidth > 1000 ? 'Pick a QuickMark on the right' : 'Pick a QuickMark below'}</span>`) +
     (canExplain(p.text) ? `<button class="btn small blue" data-explain="review">Explain</button>` : '');
   b.hidden = false;
   b.style.left = Math.max(8, Math.min(ui.pendRect.left, innerWidth - b.offsetWidth - 8)) + 'px';
@@ -850,19 +846,19 @@ function checkQuestion(){
 function openPrompt(scId){
   const p = ui.pending;
   if (isSup()) return;
-  if (!p){ toast('Highlight a phrase in the essay first, then pick a shortcut.'); return; }
+  if (!p){ toast('Highlight a phrase in the essay first, then pick a QuickMark.'); return; }
   const sc = scOf(scId);
   openTag = {essay:p.essay, start:p.start, end:p.end, text:p.text, sc:scId, by:state.me};
   openedAt = Date.now();
   log('prompt_opened', p.essay, {sc:scId, text:p.text});
   hideFloating();
   $('dlg').style.setProperty('--c', sc.color);
-  $('dlgName').textContent = sc.name + ' · ' + sc.plain;
-  $('dlgQ').textContent = sc.prompt;
+  $('dlgName').textContent = 'QuickMark';
+  $('dlgQ').textContent = sc.name + (sc.full ? ' (' + sc.full + ')' : '');
+  $('dlgExplain').textContent = sc.explain;
+  $('dlgExplain').hidden = !sc.explain;
+  $('dlgPrompts').innerHTML = promptsFor(sc, p.text).map(q => `<li><button data-starter="${esc(toYou(q) + ' ')}">${esc(q)}</button></li>`).join('');
   $('dlgText').textContent = p.text;
-  $('dlgMeta').textContent = 'What it may signal: ' + sc.signal + ' (Paul-Elder element: ' + sc.element + ')';
-  $('dlgRule').textContent = sc.rule;
-  $('dlgEx').textContent = 'Example: ' + sc.example;
   $('dlgLabel').textContent = 'Your question to ' + nameOf(essayOf(p.essay).author);
   $('starters').innerHTML = STARTERS.map(s => `<button data-starter="${esc(s)}">${esc(s.trim())}…</button>`).join('');
   $('dlgInput').value = '';
@@ -887,8 +883,8 @@ function closePrompt(keep){
 
 /* ---------- Shortcut hover card ---------- */
 function tipHTML(s, closable){
-  return `${closable ? '<button class="icon x" data-closetip aria-label="Close">✕</button>' : ''}<b>${esc(s.name)}</b><div class="term">${esc(s.plain)}</div>
-    <p>${esc(s.rule)}</p><p>${esc(s.example)}</p><em>Thinking prompt · ${esc(s.element)}</em><p>${esc(s.prompt)}</p>`;
+  return `${closable ? '<button class="icon x" data-closetip aria-label="Close">✕</button>' : ''}<b>${esc(s.name)}</b>${s.full?`<div class="term">${esc(s.full)}</div>`:''}
+    ${s.explain?`<p>${esc(s.explain)}</p>`:''}<em>Thinking prompts</em><ul>${promptsFor(s).map(q => `<li>${esc(q)}</li>`).join('')}</ul>`;
 }
 function showTip(btn){
   if (!matchMedia('(hover:hover)').matches || innerWidth <= 1000) return;
@@ -1026,7 +1022,7 @@ document.addEventListener('click', e => {
     if (d.saveedit === 'q'){ if (words(v) < MIN_WORDS){ toast(`A question needs at least ${MIN_WORDS} words.`); return; } t.comment = v; t.edited = true; log('question_edited', t.essay, {sc:t.sc, text:t.text, detail:v}); }
     else { if (!v) return; t.reflection = v; log('reflection_edited', t.essay, {sc:t.sc, text:t.text, detail:v}); }
     ui.editing = null; save(); rerenderCards(); return; }
-  if (d.starter){ const t = $('dlgInput'); t.value = (t.value ? t.value.trimEnd() + ' ' : '') + d.starter; t.focus(); return; }
+  if (d.starter){ const t = $('dlgInput'); t.value = (t.value ? t.value.trimEnd() + ' ' : '') + d.starter; checkQuestion(); t.focus(); return; }
   if (d.explain !== undefined){ const p = ui.pending; if (p) explain(p.text, paragraphAround(doc(p.essay).text, p.start, p.end), p.essay, ui.pendRect); $('selbar').hidden = true; return; }
   if (d.closex !== undefined){ $('explainCard').hidden = true; return; }
   if (d.tag){ setActive(d.tag); return; }
@@ -1090,7 +1086,7 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Escape') hideFloating();
   if (ui.tab === 'review' && !isSup() && /^[0-9]$/.test(e.key) && !e.target.closest('textarea, select, input') && ui.pending){
     e.preventDefault();
-    const s = SHORTCUTS[(+e.key + 9) % 10];   // 1 -> first shortcut, 0 -> tenth
+    const s = SHORTCUTS[(+e.key + 9) % 10];   // 1 -> first QuickMark, 0 -> tenth (the eleventh has no key)
     if (s) openPrompt(s.id);
   }
 });
