@@ -6,7 +6,7 @@ Reviewers highlight a phrase in a teammate's essay and pick a QuickMark, such as
 
 ## Features
 
-- **Team Essays:** every essay in the team, with a side menu of 11 QuickMarks (hover for the explanation and thinking prompts, or press 1 to 0 for the first ten).
+- **Team Essays:** every essay in the team, with a side menu of 11 QuickMarks (hover for the explanation and thinking prompts, or press A to K).
 - **My Essay:** edit directly with autosave, Google Docs-style version history with a draggable timeline and tracked changes, and import/export (.docx or .txt in, .txt out).
 - **Questions close themselves** when the writer revises the tagged phrase, or the writer can mark them as addressed after reflecting.
 - **Dashboard:** open and addressed questions, repeated error patterns, the thinking prompts for each repeated QuickMark, and a team overview.

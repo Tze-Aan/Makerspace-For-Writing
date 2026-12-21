@@ -374,6 +374,8 @@ const SHORTCUTS = [
    explain:"When two ideas are not connected, it becomes hard to follow the writer's line of thought.",
    prompts:['What is the main subject of this sentence and the main subject of the previous sentence?', 'Am I introducing a new subject? If so, is it connected to the previous one?', 'Is there an attitude or feeling towards the subject that I am hoping to encourage in my essay, and is it consistent with my argument?']}
 ];
+// Keyboard keys for the QuickMarks, in list order: A for the first, B for the second, and so on.
+const KEYS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
 // A prompt with "(this)" names the tagged phrase, e.g. Is "ChatGPT" the key subject...
 // Turns a writer's self-question into a reviewer's question: "Am I..." -> "Are you...".
 const toYou = q => q.replace(/\b([Aa])m I\b/g, (m, a) => a === 'A' ? 'Are you' : 'are you').replace(/\bI am\b/g, 'you are')
@@ -511,7 +513,7 @@ function renderReview(){
 
   $('scLabel').hidden = $('shortcuts').hidden = sup;
   $('shortcuts').innerHTML = SHORTCUTS.map((s, i) =>
-    `<div class="scrow" style="--c:${s.color}"><button class="scbtn" data-sc="${s.id}"><kbd${i>9?' class="none"':''}>${i<10?(i+1)%10:''}</kbd><span><b>${esc(s.name)}</b>${s.full?`<small>${esc(s.full)}</small>`:''}</span></button><button class="info" data-info="${s.id}" aria-label="About ${esc(s.name)}">i</button></div>`).join('');
+    `<div class="scrow" style="--c:${s.color}"><button class="scbtn" data-sc="${s.id}"><kbd>${KEYS[i] || ''}</kbd><span><b>${esc(s.name)}</b>${s.full?`<small>${esc(s.full)}</small>`:''}</span></button><button class="info" data-info="${s.id}" aria-label="About ${esc(s.name)}">i</button></div>`).join('');
 
   renderCards('reviewCards', e.id, false);
 }
@@ -1084,9 +1086,9 @@ document.addEventListener('keydown', e => {
   }
   if (e.target.id === 'nameIn' && (e.key === 'Enter' || e.key === 'Escape')){ e.preventDefault(); e.target.blur(); return; }
   if (e.key === 'Escape') hideFloating();
-  if (ui.tab === 'review' && !isSup() && /^[0-9]$/.test(e.key) && !e.target.closest('textarea, select, input') && ui.pending){
+  if (ui.tab === 'review' && !isSup() && !e.ctrlKey && !e.metaKey && !e.altKey && KEYS.includes(e.key.toUpperCase()) && !e.target.closest('textarea, select, input') && ui.pending){
     e.preventDefault();
-    const s = SHORTCUTS[(+e.key + 9) % 10];   // 1 -> first QuickMark, 0 -> tenth (the eleventh has no key)
+    const s = SHORTCUTS[KEYS.indexOf(e.key.toUpperCase())];   // A -> first QuickMark, K -> eleventh
     if (s) openPrompt(s.id);
   }
 });
